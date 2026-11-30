@@ -2,6 +2,11 @@
 
 ---
 
+## [2026-11-30] Ajustes de inventario: buscar la prenda por nombre
+
+- `InventoryAdjustments.jsx` (`CodeField`): el campo acepta letras ("Código o nombre", ej. "bolsa papel"); si hay varias prendas con ese nombre sale una lista para tocar la que es (nombre, precio y existencia). Lo que se envía sigue siendo el código que devuelve Alegra (`row.item.code`; para ítems sin código, su id de Alegra). Sirve en conteo, cambio de prenda y tarjeta regalo.
+- `inventoryRequestsService.lookupCode` ahora devuelve `{ item, candidates, total }`. Backend: `inventory_requests.search_items`.
+
 ## [2026-11-27] Datáfono y Addi: entran al saldo a las 6:30 pm
 
 - Solo textos: la regla de llegada en `PendingArrivals.jsx` (ventanas de Por llegar y Llegó), el subtítulo de cada casilla en `CardAccountPanel.jsx` y la nota de Cuentas → Mes dicen que la plata entra al saldo a las 6:30 pm (hora Colombia) del día que llega. El corte lo hace el backend (`card_arrivals.arrival_cutoff`).

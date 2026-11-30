@@ -27,9 +27,15 @@ const request = async (url, options = {}, fallback = 'No se pudo completar la op
 const post = (url, payload, fallback, timeout = null) =>
   request(url, { method: 'POST', body: JSON.stringify(payload || {}) }, fallback, timeout);
 
-/** Prenda de un código: { item_id, code, name, available, is_gift_card } */
-export const lookupCode = async (code) =>
-  (await request(`${BASE}/lookup?code=${encodeURIComponent(code)}`, { method: 'GET' }, 'No se encontró el código', ITEMS_TIMEOUT)).item;
+/**
+ * Buscar por código o por nombre (ej. "bolsa papel", ítems sin código).
+ * Devuelve { item } si hay una sola prenda ({ item_id, code, name, available, price, is_gift_card })
+ * o { item: null, candidates: [...], total } para que la vendedora elija.
+ */
+export const lookupCode = async (text) => {
+  const data = await request(`${BASE}/lookup?code=${encodeURIComponent(text)}`, { method: 'GET' }, 'No se encontró la prenda', ITEMS_TIMEOUT);
+  return { item: data.item || null, candidates: data.candidates || [], total: data.total || 0 };
+};
 
 /** status: 'open' (pendientes) | 'all' (historial) */
 export const getInventoryRequests = (status = 'open') =>

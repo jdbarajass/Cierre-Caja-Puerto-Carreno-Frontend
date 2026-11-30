@@ -42,31 +42,35 @@ const STATUS = {
   cancelada: { label: 'Quitada', cls: 'bg-gray-100 text-gray-500' },
 };
 
-const emptyRow = () => ({ key: Math.random().toString(36).slice(2), code: '', qty: '', item: null, lookupError: '', loading: false });
+// row.code = lo que escribió (código o nombre); lo que se envía es row.item.code
+const emptyRow = () => ({ key: Math.random().toString(36).slice(2), code: '', qty: '', item: null, candidates: [], candidatesTotal: 0, lookupError: '', loading: false });
 
-// ─── Código con búsqueda en Alegra ───────────────────────────────────────────
+// ─── Código o nombre con búsqueda en Alegra ──────────────────────────────────
 
-const CodeField = ({ row, onChange, label = 'Código', autoFocus = false }) => {
+const CodeField = ({ row, onChange, label = 'Código o nombre', autoFocus = false }) => {
   const search = async () => {
-    const code = row.code.replace(/\s+/g, '');
-    if (!code) return;
-    if (row.item && row.item.code === code) return;
-    onChange({ loading: true, lookupError: '', item: null });
+    const text = row.code.trim();
+    if (!text) return;
+    if (row.item) return;     // ya encontrada (al escribir se borra)
+    onChange({ loading: true, lookupError: '', item: null, candidates: [], candidatesTotal: 0 });
     try {
-      onChange({ loading: false, item: await lookupCode(code), lookupError: '' });
+      const { item, candidates, total } = await lookupCode(text);
+      onChange({ loading: false, item, candidates, candidatesTotal: total, lookupError: '' });
     } catch (e) {
-      onChange({ loading: false, item: null, lookupError: e.message });
+      onChange({ loading: false, item: null, candidates: [], candidatesTotal: 0, lookupError: e.message });
     }
   };
+
+  const pick = (c) => onChange({ item: c, code: c.name, candidates: [], candidatesTotal: 0, lookupError: '' });
 
   return (
     <div className="min-w-0">
       <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
       <div className="flex gap-1.5">
         <input
-          aria-label={label} type="text" inputMode="numeric" autoComplete="off" autoFocus={autoFocus}
-          value={row.code} placeholder="Ej.: 1054399004"
-          onChange={e => onChange({ code: e.target.value.replace(/[^0-9]/g, ''), item: null, lookupError: '' })}
+          aria-label={label} type="text" autoComplete="off" autoFocus={autoFocus}
+          value={row.code} placeholder="Ej.: 1054399004 o bolsa papel"
+          onChange={e => onChange({ code: e.target.value, item: null, candidates: [], candidatesTotal: 0, lookupError: '' })}
           onBlur={search}
           // Los lectores de código de barras terminan con Enter: busca en vez de enviar el formulario
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); search(); } }}
@@ -81,8 +85,27 @@ const CodeField = ({ row, onChange, label = 'Código', autoFocus = false }) => {
       {row.item && (
         <p className="text-xs text-emerald-700 mt-1 break-words">
           <CheckCircle2 className="inline w-3.5 h-3.5 mr-0.5 -mt-0.5" />
-          {row.item.name} · <b>Sistema: {row.item.available}</b>
+          {row.item.name} · <span className="font-mono">{row.item.code}</span> · <b>Sistema: {row.item.available}</b>
         </p>
+      )}
+      {row.candidates?.length > 0 && (
+        <div className="mt-1.5 border border-amber-200 bg-amber-50 rounded-lg p-2">
+          <p className="text-xs text-amber-800 mb-1.5">
+            Hay {row.candidatesTotal} prendas con ese nombre: toca la que es
+            {row.candidatesTotal > row.candidates.length && ` (se ven ${row.candidates.length}; escribe más para afinar)`}.
+          </p>
+          <ul className="max-h-56 overflow-y-auto space-y-1">
+            {row.candidates.map(c => (
+              <li key={c.item_id}>
+                <button type="button" onClick={() => pick(c)}
+                  className="w-full text-left text-xs px-2 py-1.5 rounded-md bg-white border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50">
+                  <span className="font-medium text-gray-800 break-words">{c.name}</span>
+                  <span className="text-gray-500"> · {fmt(c.price)} · Sistema: {c.available}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {row.lookupError && <p className="text-xs text-red-600 mt-1">{row.lookupError}</p>}
     </div>
@@ -94,7 +117,7 @@ const CodeField = ({ row, onChange, label = 'Código', autoFocus = false }) => {
 const FORM_TEXT = {
   conteo: {
     title: 'Conteo de inventario',
-    help: 'Escribe el código y cuántas hay físicamente en la tienda. La plataforma calcula si se aumenta o se disminuye.',
+    help: 'Escribe el código (o el nombre, si no tiene código) y cuántas hay físicamente en la tienda. La plataforma calcula si se aumenta o se disminuye.',
   },
   tarjeta_regalo: {
     title: 'Redimir tarjeta regalo',
@@ -117,7 +140,7 @@ const LinesEditor = ({ rows, setRows, mode, diffLabel }) => {
       {rows.map(r => (
         <div key={r.key} className={`grid grid-cols-1 ${card ? 'sm:grid-cols-[1fr_auto]' : 'sm:grid-cols-[1fr_9rem_auto]'} gap-2 sm:items-start border-b border-gray-100 pb-3 last:border-0 last:pb-0`}>
           <div>
-            <CodeField row={r} label={card ? 'Código de la tarjeta' : 'Código'} onChange={patch => setRow(r.key, patch)} />
+            <CodeField row={r} label={card ? 'Código o nombre de la tarjeta' : 'Código o nombre'} onChange={patch => setRow(r.key, patch)} />
             {card && r.item && !r.item.is_gift_card && (
               <p className="text-xs text-red-600 mt-1">Este código no es una tarjeta regalo.</p>
             )}
@@ -197,7 +220,7 @@ const RequestForm = ({ kind, onDone, onCancel }) => {
     if (all.some(r => r.loading)) { setError('Espera a que termine la búsqueda en Alegra.'); return; }
     if (cambio && !inRows.some(r => r.code)) { setError('Agrega la prenda que devuelve el cliente.'); return; }
     if (!rows.some(r => r.code)) { setError(conteo ? 'Agrega al menos una prenda.' : 'Agrega la prenda que sale.'); return; }
-    if (all.filter(r => r.code).some(r => !r.item)) { setError('Hay códigos que no se encontraron en Alegra: revísalos.'); return; }
+    if (all.filter(r => r.code).some(r => !r.item)) { setError('Hay prendas que no se encontraron en Alegra o falta elegir cuál es de la lista: revísalas.'); return; }
     if (kind === 'tarjeta_regalo' && !cards.some(r => r.item)) { setError('Busca el código de la tarjeta regalo.'); return; }
     if (kind === 'tarjeta_regalo' && cards.some(r => r.item && !r.item.is_gift_card)) { setError('Hay un código que entra que no es una tarjeta regalo.'); return; }
     if (!conteo && difference < 0) { setError('Lo que se lleva vale menos de lo que entra: debe llevar otra prenda hasta igualar o pasar el valor (nunca se devuelve plata).'); return; }
