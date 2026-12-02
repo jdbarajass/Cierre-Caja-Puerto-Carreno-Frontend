@@ -3,15 +3,18 @@ import { Clock, Plus, Trash2, Pencil, X, Check, AlertCircle } from 'lucide-react
 import { getPermissions, createPermission, updatePermission, deletePermission } from '../../services/employeesService';
 import { getEmployeeGroups, groupKeyFor, emptyByEmployee } from '../../utils/employeeGroups';
 import EmployeeSelect from './EmployeeSelect';
+import { getColombiaTodayString } from '../../utils/dateUtils';
 
-const today = () => new Date().toISOString().split('T')[0];
+// Fecha de hoy en Colombia (no en UTC: después de las 7 pm el UTC ya es el día
+// siguiente y el formulario salía con la fecha de mañana).
+const today = () => getColombiaTodayString();
 const TYPE_LABELS = {
   permiso:         { label: 'Permiso',        color: 'bg-blue-100 text-blue-700'    },
   incapacidad:     { label: 'Incapacidad',     color: 'bg-red-100 text-red-700'      },
   llegada_tarde:   { label: 'Llegada tarde',   color: 'bg-orange-100 text-orange-700'},
   salida_temprana: { label: 'Salida temprana', color: 'bg-yellow-100 text-yellow-700'},
 };
-const EMPTY = { nombre_empleada: '', date: today(), type: 'permiso', description: '', hoursPart: '', minutesPart: '' };
+const EMPTY = () => ({ nombre_empleada: '', date: today(), type: 'permiso', description: '', hoursPart: '', minutesPart: '' });
 
 // Cuando no se especifican horas se asume día completo (jornada de 9h)
 const WORKDAY_HOURS = 9;
@@ -50,7 +53,7 @@ const PermisosSection = ({ isAdmin, filterNombre }) => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(EMPTY());
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -86,7 +89,7 @@ const PermisosSection = ({ isAdmin, filterNombre }) => {
       const payload = { nombre_empleada: form.nombre_empleada.trim(), date: form.date, type: form.type, description: form.description, hours: decimalHoursFromForm(form) };
       if (editingId) { await updatePermission(editingId, payload); setSuccess('Actualizado'); }
       else { await createPermission(payload); setSuccess('Registrado'); }
-      setShowForm(false); setEditingId(null); setForm(EMPTY); await load();
+      setShowForm(false); setEditingId(null); setForm(EMPTY()); await load();
     } catch (e) { setError(e.message); } finally { setSaving(false); setTimeout(() => setSuccess(''), 3000); }
   };
 
@@ -100,7 +103,7 @@ const PermisosSection = ({ isAdmin, filterNombre }) => {
     try { await deletePermission(id); await load(); } catch (e) { setError(e.message); }
   };
 
-  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY); setError(''); };
+  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY()); setError(''); };
 
   return (
     <div className="space-y-5">
@@ -109,7 +112,7 @@ const PermisosSection = ({ isAdmin, filterNombre }) => {
           <div className="w-10 h-10 bg-orange-100 rounded-xl flex items-center justify-center"><Clock className="w-5 h-5 text-orange-600" /></div>
           <div><h2 className="text-base font-semibold text-gray-900">Permisos e incapacidades</h2><p className="text-xs text-gray-500">Ausencias, llegadas tarde y salidas tempranas</p></div>
         </div>
-        <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY); }}
+        <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY()); }}
           className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg text-sm font-medium hover:bg-orange-700 transition-colors">
           <Plus className="w-4 h-4" /> Registrar
         </button>

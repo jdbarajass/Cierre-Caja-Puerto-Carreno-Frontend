@@ -3,19 +3,22 @@ import { Shirt, Plus, Trash2, Pencil, X, Check, AlertCircle } from 'lucide-react
 import { getClothing, createClothing, updateClothing, deleteClothing } from '../../services/employeesService';
 import EmployeeSummaryCards from './EmployeeSummaryCards';
 import EmployeeSelect from './EmployeeSelect';
+import { getColombiaTodayString } from '../../utils/dateUtils';
 
 const fmt = (v) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(v || 0);
 
-const today = () => new Date().toISOString().split('T')[0];
-const EMPTY = { nombre_empleada: '', date: today(), product: '', value: '', discount_pct: '0', notes: '' };
+// Fecha de hoy en Colombia (no en UTC: después de las 7 pm el UTC ya es el día
+// siguiente y el formulario salía con la fecha de mañana).
+const today = () => getColombiaTodayString();
+const EMPTY = () => ({ nombre_empleada: '', date: today(), product: '', value: '', discount_pct: '0', notes: '' });
 
 const RopaSection = ({ isAdmin, filterNombre }) => {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(EMPTY());
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -52,7 +55,7 @@ const RopaSection = ({ isAdmin, filterNombre }) => {
       };
       if (editingId) { await updateClothing(editingId, payload); setSuccess('Registro actualizado'); }
       else { await createClothing(payload); setSuccess('Prenda registrada'); }
-      setShowForm(false); setEditingId(null); setForm(EMPTY);
+      setShowForm(false); setEditingId(null); setForm(EMPTY());
       await load();
     } catch (e) { setError(e.message); }
     finally { setSaving(false); setTimeout(() => setSuccess(''), 3000); }
@@ -73,7 +76,7 @@ const RopaSection = ({ isAdmin, filterNombre }) => {
     try { await deleteClothing(id); await load(); } catch (e) { setError(e.message); }
   };
 
-  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY); setError(''); };
+  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY()); setError(''); };
 
   return (
     <div className="space-y-5">
@@ -87,7 +90,7 @@ const RopaSection = ({ isAdmin, filterNombre }) => {
             <p className="text-xs text-gray-500">Prendas con descuento de empleada</p>
           </div>
         </div>
-        <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY); }}
+        <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY()); }}
           className="flex items-center gap-2 px-4 py-2 bg-pink-600 text-white rounded-lg text-sm font-medium hover:bg-pink-700 transition-colors">
           <Plus className="w-4 h-4" /> Registrar prenda
         </button>

@@ -10,6 +10,7 @@ import {
 import LiveMoneyInput from '../components/common/LiveMoneyInput';
 import RepurchaseBillsPanel from '../components/repurchase/RepurchaseBillsPanel';
 import { textMatches, inDateRange, anyFilter } from '../utils/tableFilters';
+import { getColombiaTodayString } from '../utils/dateUtils';
 
 const fmt = (v) =>
   v != null && v !== 0
@@ -31,9 +32,11 @@ const PAYMENT_COLS = [
   { key: 'bbva',      label: 'BBVA'      },
 ];
 
-const today = () => new Date().toISOString().split('T')[0];
+// Fecha de hoy en Colombia (no en UTC: después de las 7 pm el UTC ya es el día
+// siguiente y el formulario salía con la fecha de mañana).
+const today = () => getColombiaTodayString();
 
-const EMPTY_ENTRY = {
+const EMPTY_ENTRY = () => ({
   date: today(), descripcion: 'Recompra Jhonatan',
   efectivo: '', datafono: '', qr: '',
   daviplata: '', nequi: '', bbva: '', sobrante_mes_anterior: '',
@@ -41,9 +44,9 @@ const EMPTY_ENTRY = {
   // El efectivo no paga 4x1000 (envíos nuevos; los viejos lo traen en false
   // desde el backend, ver cash_fee_exempt en app/models/repurchase.py)
   cashFeeExempt: true,
-};
+});
 
-const EMPTY_PURCHASE = { date: today(), store: '', amount: '', category: 'ropa', notes: '' };
+const EMPTY_PURCHASE = () => ({ date: today(), store: '', amount: '', category: 'ropa', notes: '' });
 
 const PURCHASE_CATEGORIES = [
   { value: 'ropa', label: 'Compra de ropa', hint: 'Se soporta con factura' },
@@ -96,13 +99,13 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
 
   // Formulario entradas
   const [showEntryForm, setShowEntryForm]   = useState(false);
-  const [entryForm, setEntryForm]           = useState(EMPTY_ENTRY);
+  const [entryForm, setEntryForm]           = useState(EMPTY_ENTRY());
   const [editingEntryId, setEditingEntryId] = useState(null);
   const [savingEntry, setSavingEntry]       = useState(false);
 
   // Formulario compras
   const [showPurchaseForm, setShowPurchaseForm]   = useState(false);
-  const [purchaseForm, setPurchaseForm]           = useState(EMPTY_PURCHASE);
+  const [purchaseForm, setPurchaseForm]           = useState(EMPTY_PURCHASE());
   const [editingPurchaseId, setEditingPurchaseId] = useState(null);
   const [savingPurchase, setSavingPurchase]       = useState(false);
 
@@ -222,7 +225,7 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
       };
       if (editingEntryId) { await updateEntry(editingEntryId, payload); setSuccess('Entrada actualizada'); }
       else { await createEntry(payload); setSuccess('Entrada creada'); }
-      setShowEntryForm(false); setEditingEntryId(null); setEntryForm(EMPTY_ENTRY);
+      setShowEntryForm(false); setEditingEntryId(null); setEntryForm(EMPTY_ENTRY());
       await load();
       onEntriesChanged?.(); // el envío ya descontó su cuenta en Resumen — refrescarla
     } catch (e) { setError(e.message); }
@@ -267,7 +270,7 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
       };
       if (editingPurchaseId) { await updatePurchase(editingPurchaseId, payload); setSuccess('Compra actualizada'); }
       else { await createPurchase(payload); setSuccess('Compra registrada'); }
-      setShowPurchaseForm(false); setEditingPurchaseId(null); setPurchaseForm(EMPTY_PURCHASE);
+      setShowPurchaseForm(false); setEditingPurchaseId(null); setPurchaseForm(EMPTY_PURCHASE());
       await load();
       onEntriesChanged?.(); // las compras también afectan el Balance disponible mostrado en Resumen
     } catch (e) { setError(e.message); }
@@ -318,7 +321,7 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
             <RefreshCw className="w-4 h-4" /> Actualizar
           </button>
           <button
-            onClick={() => { setShowEntryForm(v => !v); setEditingEntryId(null); setEntryForm(EMPTY_ENTRY); }}
+            onClick={() => { setShowEntryForm(v => !v); setEditingEntryId(null); setEntryForm(EMPTY_ENTRY()); }}
             className="flex items-center gap-2 px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 transition-colors">
             {showEntryForm && !editingEntryId ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             {showEntryForm && !editingEntryId ? 'Cancelar' : 'Agregar envío'}
@@ -434,7 +437,7 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
               className="flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 transition-colors">
               <Check className="w-4 h-4" /> {savingEntry ? 'Guardando...' : 'Guardar'}
             </button>
-            <button type="button" onClick={() => { setShowEntryForm(false); setEditingEntryId(null); setEntryForm(EMPTY_ENTRY); }}
+            <button type="button" onClick={() => { setShowEntryForm(false); setEditingEntryId(null); setEntryForm(EMPTY_ENTRY()); }}
               className="flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-100 transition-colors">
               <X className="w-4 h-4" /> Cancelar
             </button>
@@ -658,7 +661,7 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
                 )}
               </div>
               <button
-                onClick={() => { setShowPurchaseForm(v => !v); setEditingPurchaseId(null); setPurchaseForm(EMPTY_PURCHASE); }}
+                onClick={() => { setShowPurchaseForm(v => !v); setEditingPurchaseId(null); setPurchaseForm(EMPTY_PURCHASE()); }}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-medium hover:bg-rose-700 transition-colors">
                 {showPurchaseForm && !editingPurchaseId ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                 {showPurchaseForm && !editingPurchaseId ? 'Cancelar' : 'Registrar compra'}
@@ -728,7 +731,7 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
                     <Check className="w-4 h-4" /> {savingPurchase ? 'Guardando...' : 'Guardar compra'}
                   </button>
                   <button type="button"
-                    onClick={() => { setShowPurchaseForm(false); setEditingPurchaseId(null); setPurchaseForm(EMPTY_PURCHASE); }}
+                    onClick={() => { setShowPurchaseForm(false); setEditingPurchaseId(null); setPurchaseForm(EMPTY_PURCHASE()); }}
                     className="flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-100 transition-colors">
                     <X className="w-4 h-4" /> Cancelar
                   </button>

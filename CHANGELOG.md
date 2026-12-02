@@ -2,6 +2,12 @@
 
 ---
 
+## [2026-12-02] Fecha de hoy en Colombia en Recompras y Control de Empleadas
+
+- `CuentasRecompras.jsx` (envíos y compras) y las 5 secciones de Control de Empleadas (`PagosSection`, `PermisosSection`, `PrestamosSection`, `RopaSection`, `VacacionesSection`) llenaban la fecha con `new Date().toISOString()` (UTC): después de las 7 pm de Colombia salía la fecha de mañana (y el máximo permitido también). Ahora usan `getColombiaTodayString()`.
+- Los formularios vacíos (`EMPTY`, `EMPTY_ENTRY`, `EMPTY_PURCHASE`) son funciones: la fecha se calcula al abrir el formulario, no al cargar la página (una pestaña abierta desde ayer ya no trae la fecha de ayer).
+- Revisado en producción (solo lectura): solo 2 envíos viejos de Carreño tienen el síntoma (id 3: registrado 30-jun 10:42 pm con fecha 1-jul; id 15: 28-sep 7:35 pm con fecha 29-sep); no se tocaron. Estadísticas, Gastos, Préstamos y la tarjeta ADDI + DATÁFONO ya usaban la fecha Colombia.
+
 ## [2026-11-30] Ajustes de inventario: buscar la prenda por nombre
 
 - `InventoryAdjustments.jsx` (`CodeField`): el campo acepta letras ("Código o nombre", ej. "bolsa papel"); si hay varias prendas con ese nombre sale una lista para tocar la que es (nombre, precio y existencia). Lo que se envía sigue siendo el código que devuelve Alegra (`row.item.code`; para ítems sin código, su id de Alegra). Sirve en conteo, cambio de prenda y tarjeta regalo.

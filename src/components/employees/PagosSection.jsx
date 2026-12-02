@@ -3,23 +3,26 @@ import { CreditCard, Plus, Trash2, Pencil, X, Check, AlertCircle } from 'lucide-
 import { getPayments, createPayment, updatePayment, deletePayment } from '../../services/employeesService';
 import EmployeeSummaryCards from './EmployeeSummaryCards';
 import EmployeeSelect from './EmployeeSelect';
+import { getColombiaTodayString } from '../../utils/dateUtils';
 
 const fmt = (v) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(v || 0);
-const today = () => new Date().toISOString().split('T')[0];
+// Fecha de hoy en Colombia (no en UTC: después de las 7 pm el UTC ya es el día
+// siguiente y el formulario salía con la fecha de mañana).
+const today = () => getColombiaTodayString();
 const TYPE_LABELS = {
   quincena: { label: 'Quincena',  color: 'bg-green-100 text-green-700'   },
   prima:    { label: 'Prima',     color: 'bg-blue-100 text-blue-700'     },
   comision: { label: 'Comisión',  color: 'bg-purple-100 text-purple-700' },
   otro:     { label: 'Otro',      color: 'bg-gray-100 text-gray-700'     },
 };
-const EMPTY = { nombre_empleada: '', date: today(), type: 'quincena', amount: '', notes: '' };
+const EMPTY = () => ({ nombre_empleada: '', date: today(), type: 'quincena', amount: '', notes: '' });
 
 const PagosSection = ({ isAdmin, filterNombre }) => {
   const [items, setItems] = useState([]);
   const [totalPagado, setTotalPagado] = useState(0);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(EMPTY());
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -39,7 +42,7 @@ const PagosSection = ({ isAdmin, filterNombre }) => {
       const payload = { nombre_empleada: form.nombre_empleada.trim(), date: form.date, type: form.type, amount: parseFloat(form.amount), notes: form.notes };
       if (editingId) { await updatePayment(editingId, payload); setSuccess('Actualizado'); }
       else { await createPayment(payload); setSuccess('Registrado'); }
-      setShowForm(false); setEditingId(null); setForm(EMPTY); await load();
+      setShowForm(false); setEditingId(null); setForm(EMPTY()); await load();
     } catch (e) { setError(e.message); } finally { setSaving(false); setTimeout(() => setSuccess(''), 3000); }
   };
 
@@ -53,7 +56,7 @@ const PagosSection = ({ isAdmin, filterNombre }) => {
     try { await deletePayment(id); await load(); } catch (e) { setError(e.message); }
   };
 
-  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY); setError(''); };
+  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY()); setError(''); };
 
   return (
     <div className="space-y-5">
@@ -63,7 +66,7 @@ const PagosSection = ({ isAdmin, filterNombre }) => {
           <div><h2 className="text-base font-semibold text-gray-900">Pagos</h2><p className="text-xs text-gray-500">Quincenas, primas, comisiones y otros</p></div>
         </div>
         {isAdmin && (
-          <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY); }}
+          <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY()); }}
             className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
             <Plus className="w-4 h-4" /> Registrar pago
           </button>

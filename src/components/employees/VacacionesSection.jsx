@@ -3,9 +3,12 @@ import { Sun, Plus, Trash2, Pencil, X, Check, AlertCircle } from 'lucide-react';
 import { getVacations, createVacation, updateVacation, deleteVacation } from '../../services/employeesService';
 import EmployeeSummaryCards from './EmployeeSummaryCards';
 import EmployeeSelect from './EmployeeSelect';
+import { getColombiaTodayString } from '../../utils/dateUtils';
 
-const today = () => new Date().toISOString().split('T')[0];
-const EMPTY = { nombre_empleada: '', start_date: today(), end_date: today(), notes: '' };
+// Fecha de hoy en Colombia (no en UTC: después de las 7 pm el UTC ya es el día
+// siguiente y el formulario salía con la fecha de mañana).
+const today = () => getColombiaTodayString();
+const EMPTY = () => ({ nombre_empleada: '', start_date: today(), end_date: today(), notes: '' });
 const calcDays = (s, e) => { try { const d = (new Date(e) - new Date(s)) / 86400000 + 1; return d > 0 ? d : 0; } catch { return 0; } };
 
 const VacacionesSection = ({ isAdmin, filterNombre }) => {
@@ -13,7 +16,7 @@ const VacacionesSection = ({ isAdmin, filterNombre }) => {
   const [totalDays, setTotalDays] = useState(0);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(EMPTY());
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +36,7 @@ const VacacionesSection = ({ isAdmin, filterNombre }) => {
       const payload = { nombre_empleada: form.nombre_empleada.trim(), start_date: form.start_date, end_date: form.end_date, notes: form.notes };
       if (editingId) { await updateVacation(editingId, payload); setSuccess('Actualizado'); }
       else { await createVacation(payload); setSuccess('Registrado'); }
-      setShowForm(false); setEditingId(null); setForm(EMPTY); await load();
+      setShowForm(false); setEditingId(null); setForm(EMPTY()); await load();
     } catch (e) { setError(e.message); } finally { setSaving(false); setTimeout(() => setSuccess(''), 3000); }
   };
 
@@ -47,7 +50,7 @@ const VacacionesSection = ({ isAdmin, filterNombre }) => {
     try { await deleteVacation(id); await load(); } catch (e) { setError(e.message); }
   };
 
-  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY); setError(''); };
+  const cancel = () => { setShowForm(false); setEditingId(null); setForm(EMPTY()); setError(''); };
 
   return (
     <div className="space-y-5">
@@ -56,7 +59,7 @@ const VacacionesSection = ({ isAdmin, filterNombre }) => {
           <div className="w-10 h-10 bg-teal-100 rounded-xl flex items-center justify-center"><Sun className="w-5 h-5 text-teal-600" /></div>
           <div><h2 className="text-base font-semibold text-gray-900">Vacaciones</h2><p className="text-xs text-gray-500">Períodos de vacaciones tomadas</p></div>
         </div>
-        <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY); }}
+        <button onClick={() => { setShowForm(true); setEditingId(null); setForm(EMPTY()); }}
           className="flex items-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors">
           <Plus className="w-4 h-4" /> Registrar vacaciones
         </button>
