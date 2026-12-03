@@ -60,7 +60,7 @@ const CorrectionForm = ({ item, onDone }) => {
       <div className="p-4 space-y-3">
         {!a.loaded && (
           <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            Todavía no están cargadas las ventas de Alegra de ese día. Ve a Cuentas → Mes y toca "Traer ventas de Alegra", o espera al cron de las 9 pm.
+            Todavía no están cargadas las ventas de Alegra de ese día. Ve a Cuentas → Mes y toca "Traer ventas de Alegra", o espera al cron de las 10 pm.
           </p>
         )}
         <div className="overflow-x-auto">

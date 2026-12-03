@@ -4,7 +4,7 @@ import { getInvoiceFactsStatus, syncInvoiceFacts } from '../../services/customer
 
 /**
  * Carga del resumen de facturas de la tienda activa (fase 4 del dashboard de
- * clientes, solo admin). El cron de las 9 pm la completa solo (31 días por
+ * clientes, solo admin). El cron de las 10 pm la completa solo (31 días por
  * noche); los botones sirven para la prueba controlada y para adelantarla.
  *
  * "Calidad de los datos" verifica que las facturas de Alegra traen

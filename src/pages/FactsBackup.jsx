@@ -126,7 +126,7 @@ const FactsBackup = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2"><ShieldCheck className="w-6 h-6 text-emerald-600" /> Respaldo de facturas</h1>
           <p className="text-sm text-gray-500 mt-1 max-w-3xl">
-            La plataforma guarda su propia copia de todas las facturas desde el 1 de enero de 2026 (cada noche a las 9 pm).
+            La plataforma guarda su propia copia de todas las facturas desde el 1 de enero de 2026 (cada noche a las 10 pm).
             Si algún día se anulan facturas en Alegra de forma masiva, congela la copia <b>antes</b>: así las estadísticas,
             metas y cuentas siguen mostrando las ventas reales.
           </p>

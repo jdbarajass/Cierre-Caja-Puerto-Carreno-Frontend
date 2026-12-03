@@ -306,7 +306,7 @@ const CuentasMes = ({ onEntriesChanged } = {}) => {
               <p className="px-4 py-8 text-sm text-gray-500 text-center">Las ventas por medio se llevan desde el {sheet.payments_start}. Los meses anteriores siguen en el Excel.</p>
             ) : !sales.has_data ? (
               <p className="px-4 py-8 text-sm text-gray-500 text-center">
-                Todavía no hay ventas traídas de Alegra para este mes. Toca <b>“Traer ventas de Alegra”</b> (también se cargan solas cada noche a las 9 pm).
+                Todavía no hay ventas traídas de Alegra para este mes. Toca <b>“Traer ventas de Alegra”</b> (también se cargan solas cada noche a las 10 pm).
               </p>
             ) : (
               <>

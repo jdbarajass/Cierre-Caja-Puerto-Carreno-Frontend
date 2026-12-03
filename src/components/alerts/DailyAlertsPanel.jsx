@@ -5,7 +5,7 @@ import { longDate } from '../../utils/statsDates';
 
 /**
  * Alertas diarias para el admin (Fase D4 del plan de Estadísticas del
- * backend), arriba del Dashboard. Las calcula el cron de las 9 pm: día flojo,
+ * backend), arriba del Dashboard. Las calcula el cron de las 10 pm: día flojo,
  * más vendidos agotados, meta del mes atrasada (advertencias) y descuentos
  * altos (informativa). Cada alerta se puede abrir para ver el detalle y
  * descartar. Si no hay alertas, no ocupa espacio.

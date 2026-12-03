@@ -2,6 +2,11 @@
 
 ---
 
+## [2026-12-03] Cron a las 10 pm (textos)
+
+- El backend movió el cron a las 10 pm y 5 am hora Colombia y, si ninguno corre, la plataforma pasa sola a Cuentas los cierres exitosos de días anteriores apenas alguien entra (desde las 6 am). Ver el CHANGELOG del backend.
+- Textos "9 pm" → "10 pm" en Cuentas → Mes, Corrección de cierres, Respaldo de facturas y comentarios de las alertas y la copia de facturas. Sin cambios de lógica. 10/10 `npm test`.
+
 ## [2026-12-02] Fecha de hoy en Colombia en Recompras y Control de Empleadas
 
 - `CuentasRecompras.jsx` (envíos y compras) y las 5 secciones de Control de Empleadas (`PagosSection`, `PermisosSection`, `PrestamosSection`, `RopaSection`, `VacacionesSection`) llenaban la fecha con `new Date().toISOString()` (UTC): después de las 7 pm de Colombia salía la fecha de mañana (y el máximo permitido también). Ahora usan `getColombiaTodayString()`.
