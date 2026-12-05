@@ -329,13 +329,14 @@ const GroupNotes = ({ group, onSaved }) => {
   };
 
   if (readOnly && !saved) return null;
+  const fieldId = `loan-notes-${group.group_name.replace(/[^A-Za-z0-9_-]+/g, '-')}`;
   return (
-    <div className="border-t border-gray-200 bg-gray-50 rounded-b-xl px-5 py-3">
-      <label htmlFor={`notes-${group.group_name}`} className="text-xs font-semibold text-gray-700">Anotaciones</label>
+    <div className="border-t border-gray-200 bg-gray-50 px-5 py-3">
+      <label htmlFor={fieldId} className="text-xs font-semibold text-gray-700">Anotaciones</label>
       {readOnly ? (
-        <p id={`notes-${group.group_name}`} className="mt-1 text-sm text-gray-800 whitespace-pre-wrap">{saved}</p>
+        <p id={fieldId} className="mt-1 text-sm text-gray-800 whitespace-pre-wrap">{saved}</p>
       ) : (
-        <textarea id={`notes-${group.group_name}`} rows={4} maxLength={20000} value={text}
+        <textarea id={fieldId} rows={4} maxLength={20000} value={text}
           onChange={e => setText(e.target.value)} className={`${inputCls} resize-y`}
           placeholder="Ej.: 5-dic pagué por QR la cuota del préstamo de 20M ($554.633). Falta la del de 37M." />
       )}
@@ -372,9 +373,9 @@ const LoansCards = ({ refreshKey, onChanged }) => {
   return (
     <>
       {groups.map(g => (
-        <div key={g.group_name} className="bg-white rounded-xl border border-gray-300 shadow-sm">
+        <div key={g.group_name} className="bg-white rounded-xl border border-gray-300 shadow-sm overflow-hidden">
         <button type="button" onClick={() => setOpenName(g.group_name)}
-          className="w-full text-left rounded-t-xl p-5 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+          className="w-full text-left p-5 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-300">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="flex items-center gap-2 text-sm font-bold text-gray-900 tracking-wide">
               <Landmark className="w-4 h-4" aria-hidden="true" /> LO QUE DEBE LA TIENDA · {g.group_name.toUpperCase()}
