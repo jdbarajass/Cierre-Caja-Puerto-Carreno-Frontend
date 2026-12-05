@@ -6,9 +6,11 @@
 // al del banco y registrar un pago. El pago con plata se guarda como un gasto
 // de Cuentas → Gastos (cuota de crédito ligada al préstamo): un solo registro
 // que baja la cuenta y la deuda. El admin de solo lectura lo ve sin botones.
+// Debajo de cada tarjeta, unido a ella, un recuadro de anotaciones (texto
+// libre, uno por tarjeta, 2026-12-05) para ir escribiendo lo que se paga.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Landmark, Trash2, X } from 'lucide-react';
-import { addLoanPayment, createExpense, deleteLoanPayment, getLoans, updateLoan } from '../../services/expensesService';
+import { addLoanPayment, createExpense, deleteLoanPayment, getLoans, saveLoanGroupNotes, updateLoan } from '../../services/expensesService';
 import useDialog from '../../hooks/useDialog';
 import { isReadOnly } from '../../utils/auth';
 import { getColombiaDate } from '../../utils/dateUtils';
@@ -303,6 +305,57 @@ const GroupDialog = ({ group, onClose, onChanged }) => {
   );
 };
 
+// Anotaciones de la tarjeta: texto libre, no mueve cuentas ni la deuda
+const GroupNotes = ({ group, onSaved }) => {
+  const readOnly = isReadOnly();
+  const saved = group.notes || '';
+  const [text, setText] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { setText(saved); }, [saved]);
+  const dirty = text.trim() !== saved;
+
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await saveLoanGroupNotes({ group_name: group.group_name, notes: text });
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (readOnly && !saved) return null;
+  return (
+    <div className="border-t border-gray-200 bg-gray-50 rounded-b-xl px-5 py-3">
+      <label htmlFor={`notes-${group.group_name}`} className="text-xs font-semibold text-gray-700">Anotaciones</label>
+      {readOnly ? (
+        <p id={`notes-${group.group_name}`} className="mt-1 text-sm text-gray-800 whitespace-pre-wrap">{saved}</p>
+      ) : (
+        <textarea id={`notes-${group.group_name}`} rows={4} maxLength={20000} value={text}
+          onChange={e => setText(e.target.value)} className={`${inputCls} resize-y`}
+          placeholder="Ej.: 5-dic pagué por QR la cuota del préstamo de 20M ($554.633). Falta la del de 37M." />
+      )}
+      <div className="flex items-center justify-between gap-2 mt-1 flex-wrap">
+        <p className="text-[11px] text-gray-500">
+          Solo para acordarse: no baja la deuda ni las cuentas (eso lo hace "Registrar pago" en ver detalle).
+          {group.notes_updated_at && ` Guardado el ${fmtDate(group.notes_updated_at)}${group.notes_updated_by ? ` por ${group.notes_updated_by}` : ''}.`}
+        </p>
+        {!readOnly && (
+          <button type="button" onClick={save} disabled={!dirty || saving}
+            className="px-3 py-1.5 text-xs bg-gray-900 text-white rounded-lg disabled:opacity-40">
+            {saving ? 'Guardando…' : 'Guardar anotaciones'}
+          </button>
+        )}
+      </div>
+      {error && <p className="text-xs text-red-700 mt-1">{error}</p>}
+    </div>
+  );
+};
+
 const LoansCards = ({ refreshKey, onChanged }) => {
   const [groups, setGroups] = useState(null);
   const [error, setError] = useState('');
@@ -319,8 +372,9 @@ const LoansCards = ({ refreshKey, onChanged }) => {
   return (
     <>
       {groups.map(g => (
-        <button key={g.group_name} type="button" onClick={() => setOpenName(g.group_name)}
-          className="w-full text-left bg-white rounded-xl border border-gray-300 shadow-sm p-5 hover:border-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-300">
+        <div key={g.group_name} className="bg-white rounded-xl border border-gray-300 shadow-sm">
+        <button type="button" onClick={() => setOpenName(g.group_name)}
+          className="w-full text-left rounded-t-xl p-5 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-300">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="flex items-center gap-2 text-sm font-bold text-gray-900 tracking-wide">
               <Landmark className="w-4 h-4" aria-hidden="true" /> LO QUE DEBE LA TIENDA · {g.group_name.toUpperCase()}
@@ -337,6 +391,8 @@ const LoansCards = ({ refreshKey, onChanged }) => {
             <p className="text-[11px] text-amber-800 mt-1">Falta la cuota de este mes ({g.pending_this_month.length}); el aviso sale desde el {g.due_day}.</p>
           )}
         </button>
+        <GroupNotes group={g} onSaved={load} />
+        </div>
       ))}
       {open && <GroupDialog group={open} onClose={() => setOpenName(null)} onChanged={() => { load(); onChanged?.(); }} />}
     </>

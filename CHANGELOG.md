@@ -2,6 +2,11 @@
 
 ---
 
+## [2026-12-05] Préstamos: anotaciones debajo de la tarjeta
+
+- `components/accounts/LoansCards.jsx`: debajo de cada tarjeta "Lo que debe la tienda", unido a ella, el recuadro **Anotaciones** (uno por tarjeta, texto libre, botón "Guardar anotaciones", quién y cuándo guardó). El admin de solo lectura lo ve sin editar (si está vacío no sale). No baja la deuda ni las cuentas. `saveLoanGroupNotes` en `services/expensesService.js`. Backend: `PUT /api/loans/group-notes`.
+- La tabla de pagos del detalle ahora muestra la nota escrita al registrar el pago (antes, el texto automático del gasto).
+
 ## [2026-12-03] Cron a las 10 pm (textos)
 
 - El backend movió el cron a las 10 pm y 5 am hora Colombia y, si ninguno corre, la plataforma pasa sola a Cuentas los cierres exitosos de días anteriores apenas alguien entra (desde las 6 am). Ver el CHANGELOG del backend.

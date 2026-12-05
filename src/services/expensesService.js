@@ -58,4 +58,5 @@ export const updateInterStoreDebtOpening = (payload) =>
 export const getLoans = () => call('getLoans', '/api/loans');
 export const updateLoan = (id, payload) => call('updateLoan', `/api/loans/${id}`, json('PUT', payload));
 export const addLoanPayment = (id, payload) => call('addLoanPayment', `/api/loans/${id}/payments`, json('POST', payload));
+export const saveLoanGroupNotes = (payload) => call('saveLoanGroupNotes', '/api/loans/group-notes', json('PUT', payload));
 export const deleteLoanPayment = (id) => call('deleteLoanPayment', `/api/loans/payments/${id}`, { method: 'DELETE' });
