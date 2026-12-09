@@ -2,6 +2,14 @@
 
 ---
 
+## [2026-12-09] Gastos: el lápiz corrige, no anota uno nuevo
+
+- Pedido del usuario tras anotar dos veces la luz (estimado de noviembre 360.000 + "Registrar pago" de diciembre por 317.000).
+- `CuentasGastos.jsx`, tabla de gastos fijos: el **lápiz** ahora abre el pago ya anotado del mes para corregirlo (antes abría la ficha); la ficha (nombre, referencia, día de pago) pasa a un botón **"Ficha"** con el texto "no toca la plata". Si hay más de un pago en el mes, la fila dice "N pagos este mes". En celular: "Corregir pago" y "Ficha".
+- "Registrar pago" muestra, si existe, lo que se anotó el mes anterior con un botón **"Corregir el pago de <mes>"** (por si el recibo es de ese mes, con valor estimado).
+- Al corregir un movimiento, el formulario dice "Corregir movimiento", aclara que no se anota uno nuevo y muestra antes / ahora y cuánto vuelve o sale de las cuentas. Usa `payments` y `previous_payment` de `GET /api/expenses/fixed` (CHANGELOG del backend).
+- Lint y build sin errores; 10/10 `npm test`.
+
 ## [2026-12-05] Préstamos: anotaciones debajo de la tarjeta
 
 - `components/accounts/LoansCards.jsx`: debajo de cada tarjeta "Lo que debe la tienda", unido a ella, el recuadro **Anotaciones** (uno por tarjeta, texto libre, botón "Guardar anotaciones", quién y cuándo guardó). El admin de solo lectura lo ve sin editar (si está vacío no sale). No baja la deuda ni las cuentas. `saveLoanGroupNotes` en `services/expensesService.js`. Backend: `PUT /api/loans/group-notes`.

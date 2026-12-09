@@ -23,6 +23,8 @@ const fmt = (v) =>
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+// 'AAAA-MM' -> 'noviembre'
+const periodMonth = (p) => (p ? MONTHS[Number(p.slice(5, 7)) - 1]?.toLowerCase() || p : '');
 
 // Medio de pago -> cuenta de Resumen de donde sale/entra la plata
 const METHODS = [
@@ -193,6 +195,10 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm());
   const [editingId, setEditingId] = useState(null);
+  // Movimiento tal como estaba antes de corregirlo (para mostrar la diferencia)
+  const [editingOriginal, setEditingOriginal] = useState(null);
+  // Gasto fijo desde el que se abrió "Registrar pago" (aviso del pago del mes anterior)
+  const [fixedContext, setFixedContext] = useState(null);
   const [saving, setSaving] = useState(false);
 
   const [fixedForm, setFixedForm] = useState(null); // null = cerrado; {id?, name, amount, due_day, category, default_method}
@@ -273,6 +279,8 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
   const openNew = (direction) => {
     setForm(emptyForm(direction));
     setEditingId(null);
+    setEditingOriginal(null);
+    setFixedContext(null);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -289,6 +297,8 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
       [method]: String(Math.round(f.amount || 0)),
     });
     setEditingId(null);
+    setEditingOriginal(null);
+    setFixedContext(f);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -315,11 +325,20 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
       ...Object.fromEntries(METHODS.map(m => [m.key, row[m.key] ? String(Math.round(row[m.key])) : ''])),
     });
     setEditingId(row.id);
+    setEditingOriginal(row);
+    setFixedContext(null);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const closeForm = () => { setShowForm(false); setEditingId(null); setForm(emptyForm()); };
+  // Gastos fijos: el último pago del mes (lo abre el lápiz para corregirlo) y la
+  // ficha (nombre, referencia, día de pago), que no toca la plata.
+  const lastPayment = (f) => (f.payments || [])[(f.payments || []).length - 1] || null;
+  const openFixedCard = (f) => setFixedForm({ ...f, subcategory: subValueOf(f), amount: String(Math.round(f.amount || 0)) });
+
+  const closeForm = () => {
+    setShowForm(false); setEditingId(null); setEditingOriginal(null); setFixedContext(null); setForm(emptyForm());
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -360,7 +379,9 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
         }
         await send({ ...payload, confirm_duplicate: true });
       }
-      flash(editingId ? 'Movimiento actualizado' : 'Movimiento registrado');
+      flash(editingId
+        ? 'Movimiento corregido: las cuentas se ajustaron por la diferencia'
+        : 'Movimiento registrado');
       closeForm();
       await load();
       onEntriesChanged?.(); // puede haber movido saldos de Resumen
@@ -462,7 +483,7 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
         <form onSubmit={handleSubmit} className={`bg-white border rounded-xl p-5 sm:p-6 shadow-sm space-y-5 ${form.direction === 'out' ? 'border-indigo-200' : 'border-emerald-300'}`}>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="font-semibold text-gray-900 text-base">
-              {editingId ? 'Editar movimiento' : form.direction === 'out' ? 'Nuevo gasto / salida de plata' : 'Nueva entrada de plata'}
+              {editingId ? 'Corregir movimiento' : form.direction === 'out' ? 'Nuevo gasto / salida de plata' : 'Nueva entrada de plata'}
             </h3>
             {!editingId && (
               <div className="inline-flex rounded-lg border border-gray-200 p-0.5 text-sm">
@@ -476,6 +497,52 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
               </div>
             )}
           </div>
+
+          {/* Corregir = ajustar el mismo movimiento, nunca anotar otro (pedido del usuario, 2026-12-09) */}
+          {editingId && editingOriginal && (() => {
+            const before = editingOriginal.total_with_fee || 0;
+            const after = formTotal + formFee;
+            const diff = after - before;
+            const movesBoth = editingOriginal.account_mode === 'cuentas' && form.account_mode === 'cuentas'
+              && editingOriginal.direction === form.direction;
+            let effect = '';
+            if (movesBoth && diff !== 0) {
+              const backToAccounts = form.direction === 'out' ? diff < 0 : diff > 0;
+              effect = backToAccounts
+                ? `Al guardar, ${fmt(Math.abs(diff))} vuelven a las cuentas.`
+                : `Al guardar, salen ${fmt(Math.abs(diff))} más de las cuentas.`;
+            }
+            return (
+              <div className="px-4 py-3 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-900">
+                <p className="font-medium">
+                  Estás corrigiendo este movimiento{editingOriginal.period !== ym ? ` (corresponde a ${periodMonth(editingOriginal.period)})` : ''}: no se anota uno nuevo.
+                </p>
+                <p className="text-xs mt-0.5">
+                  Antes {fmt(before)} · ahora {fmt(after)}. {effect || (movesBoth ? 'Las cuentas no cambian.' : 'Las cuentas se ajustan por la diferencia.')}
+                </p>
+              </div>
+            );
+          })()}
+
+          {/* Registrar pago de un gasto fijo: si el recibo es del mes anterior (ese pago se anotó
+              con un estimado, ej. la luz), se corrige ese pago en vez de anotar otro. */}
+          {!editingId && fixedContext?.previous_payment && (() => {
+            const prev = fixedContext.previous_payment;
+            const prevName = periodMonth(prev.period);
+            return (
+              <div className="px-4 py-3 rounded-lg bg-amber-50 border border-amber-300 text-sm text-amber-900 space-y-2">
+                <p>
+                  En <strong>{prevName}</strong>, «{fixedContext.name}» se anotó por <strong>{fmt(prev.total_with_fee)}</strong> (fecha {prev.date}).
+                  Si el recibo que llegó es el de {prevName} (por ejemplo, porque se anotó un valor estimado), <strong>no anotes otro pago</strong>: corrige ese y las cuentas se ajustan solo por la diferencia.
+                </p>
+                <button type="button" onClick={() => openEdit(prev)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700">
+                  <Pencil className="w-3.5 h-3.5" /> Corregir el pago de {prevName}
+                </button>
+                <p className="text-xs text-amber-800">Si es el pago de este mes, sigue llenando el formulario.</p>
+              </div>
+            );
+          })()}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-3">
@@ -742,6 +809,10 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
 
             {fixedForm && (
               <form onSubmit={saveFixed} className="px-4 py-3 bg-gray-50 border-b border-gray-100 grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
+                <p className="col-span-2 sm:col-span-6 text-xs text-gray-600">
+                  {fixedForm.id ? 'Ficha del gasto fijo' : 'Nuevo gasto fijo'}: nombre, valor de referencia y día de pago para los próximos meses.
+                  No toca la plata ni los pagos ya anotados (para corregir un pago, usa el lápiz).
+                </p>
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-gray-600 mb-1">Nombre *</label>
                   <input aria-label="Nombre del gasto fijo" required value={fixedForm.name} onChange={e => setFixedForm(f => ({ ...f, name: e.target.value }))} className={inputCls} />
@@ -801,7 +872,12 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
                       {f.status !== 'pagado' && f.active && (
                         <button onClick={() => openFromFixed(f)} className="px-3 py-1.5 text-xs font-medium bg-gray-900 text-white rounded-lg">Registrar pago</button>
                       )}
-                      <button onClick={() => setFixedForm({ ...f, subcategory: subValueOf(f), amount: String(Math.round(f.amount || 0)) })} className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg">Editar</button>
+                      {lastPayment(f) && (
+                        <button onClick={() => openEdit(lastPayment(f))} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-gray-300 rounded-lg">
+                          <Pencil className="w-3.5 h-3.5" /> Corregir pago
+                        </button>
+                      )}
+                      <button onClick={() => openFixedCard(f)} title="Nombre, valor de referencia y día de pago (no toca la plata)" className="px-3 py-1.5 text-xs text-gray-600 border border-gray-200 rounded-lg">Ficha</button>
                       <button onClick={() => toggleFixedActive(f)} className="px-2 py-1.5 text-xs text-gray-500">Desactivar</button>
                     </div>
                   </li>
@@ -832,13 +908,22 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
                         <td className="px-3 py-2.5">
                           <span className={`px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${STATUS_STYLE[f.status]}`}>{f.status}</span>
                           {f.paid_date && <span className="block text-[11px] text-gray-500 mt-0.5">{f.paid_date}</span>}
+                          {(f.payments || []).length > 1 && (
+                            <span className="block text-[11px] text-red-600 mt-0.5">{f.payments.length} pagos este mes</span>
+                          )}
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-1 justify-end">
                             {f.status !== 'pagado' && f.active && (
                               <button onClick={() => openFromFixed(f)} className="px-2.5 py-1 text-xs font-medium bg-gray-900 text-white rounded-lg hover:bg-gray-800 whitespace-nowrap">Registrar pago</button>
                             )}
-                            <button aria-label="Editar gasto fijo" onClick={() => setFixedForm({ ...f, subcategory: subValueOf(f), amount: String(Math.round(f.amount || 0)) })} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil className="w-3.5 h-3.5" /></button>
+                            {/* El lápiz corrige el pago (no anota otro); la ficha va aparte (2026-12-09) */}
+                            {lastPayment(f) && (
+                              <button aria-label={`Corregir el pago de ${f.name}`} title="Corregir este pago: las cuentas se ajustan por la diferencia"
+                                onClick={() => openEdit(lastPayment(f))} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil className="w-3.5 h-3.5" /></button>
+                            )}
+                            <button onClick={() => openFixedCard(f)} title="Nombre, valor de referencia y día de pago (no toca la plata)"
+                              className="px-2 py-1 text-[11px] text-gray-600 hover:bg-gray-100 rounded-lg">Ficha</button>
                             <button onClick={() => toggleFixedActive(f)} className="px-2 py-1 text-[11px] text-gray-500 hover:bg-gray-100 rounded-lg">Desactivar</button>
                           </div>
                         </td>
