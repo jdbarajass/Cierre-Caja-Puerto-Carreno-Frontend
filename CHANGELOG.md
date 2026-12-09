@@ -2,6 +2,10 @@
 
 ---
 
+## [2026-12-09] Préstamos: seguro aparte del interés
+
+- `LoansCards.jsx`: campo "Seguro al mes" al editar un préstamo ("Cuota (con seguro)"); el detalle dice "cuota X (con Y de seguro)", columna Seguro en la tabla de pagos cuando hay seguro y "y seguro" debajo de "De eso, intereses" en la tarjeta. Backend: `Loan.monthly_insurance` (ver su CHANGELOG).
+
 ## [2026-12-09] Gastos: el lápiz corrige, no anota uno nuevo
 
 - Pedido del usuario tras anotar dos veces la luz (estimado de noviembre 360.000 + "Registrar pago" de diciembre por 317.000).

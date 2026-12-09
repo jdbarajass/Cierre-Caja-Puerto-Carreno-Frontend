@@ -119,6 +119,7 @@ const LoanEditor = ({ loan, onDone, onCancel }) => {
   const [form, setForm] = useState({
     principal: String(loan.principal), term_months: loan.term_months ?? '', monthly_rate_pct: loan.monthly_rate_pct ?? '',
     installment: loan.installment != null ? String(Math.round(loan.installment)) : '', due_day: String(loan.due_day), change_note: '',
+    monthly_insurance: loan.monthly_insurance != null ? String(loan.monthly_insurance) : '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -136,6 +137,7 @@ const LoanEditor = ({ loan, onDone, onCancel }) => {
     if (num(form.monthly_rate_pct) !== loan.monthly_rate_pct) payload.monthly_rate_pct = num(form.monthly_rate_pct);
     if (num(form.installment) !== (loan.installment != null ? Math.round(loan.installment) : null)) payload.installment = num(form.installment);
     if (num(form.due_day) !== loan.due_day) payload.due_day = num(form.due_day);
+    if (num(form.monthly_insurance) !== (loan.monthly_insurance ?? null)) payload.monthly_insurance = num(form.monthly_insurance);
     try {
       await updateLoan(loan.id, payload);
       onDone();
@@ -148,12 +150,13 @@ const LoanEditor = ({ loan, onDone, onCancel }) => {
 
   return (
     <form onSubmit={submit} className="border border-amber-200 bg-amber-50 rounded-xl p-3 space-y-2 mt-2">
-      <p className="text-[11px] text-amber-900">Si cambias el plazo o la tasa se recalcula la cuota; si cambias la cuota se recalcula la tasa. Todo queda en el historial.</p>
+      <p className="text-[11px] text-amber-900">Si cambias el plazo, la tasa o el seguro se recalcula la cuota; si cambias la cuota se recalcula la tasa. La cuota incluye el seguro. Todo queda en el historial.</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <label className="text-xs text-gray-600">Valor prestado<input type="number" min="0" required value={form.principal} onChange={e => set('principal', e.target.value)} className={inputCls} /></label>
         <label className="text-xs text-gray-600">Plazo (meses)<input type="number" min="1" value={form.term_months} onChange={e => set('term_months', e.target.value)} className={inputCls} /></label>
         <label className="text-xs text-gray-600">Interés mensual %<input type="number" min="0" step="0.0001" value={form.monthly_rate_pct} onChange={e => set('monthly_rate_pct', e.target.value)} className={inputCls} /></label>
-        <label className="text-xs text-gray-600">Cuota<input type="number" min="0" value={form.installment} onChange={e => set('installment', e.target.value)} className={inputCls} /></label>
+        <label className="text-xs text-gray-600">Seguro al mes<input type="number" min="0" step="0.01" value={form.monthly_insurance} onChange={e => set('monthly_insurance', e.target.value)} className={inputCls} placeholder="0" /></label>
+        <label className="text-xs text-gray-600">Cuota (con seguro)<input type="number" min="0" value={form.installment} onChange={e => set('installment', e.target.value)} className={inputCls} /></label>
         <label className="text-xs text-gray-600">Aviso desde el día<input type="number" min="1" max="31" value={form.due_day} onChange={e => set('due_day', e.target.value)} className={inputCls} /></label>
         <label className="text-xs text-gray-600 col-span-2 sm:col-span-3">¿Por qué el cambio?<input type="text" maxLength={300} value={form.change_note} onChange={e => set('change_note', e.target.value)} className={inputCls} placeholder="Ej.: el banco confirmó la tasa" /></label>
       </div>
@@ -197,6 +200,7 @@ const BalanceAdjust = ({ loan, onDone, onCancel }) => {
 const LoanDetail = ({ loan, readOnly, onChanged }) => {
   const [mode, setMode] = useState(null); // null | 'edit' | 'adjust'
   const done = () => { setMode(null); onChanged(); };
+  const hasInsurance = !!loan.monthly_insurance || loan.payments.some(p => p.insurance);
   const remove = async (p) => {
     if (!window.confirm(`¿Borrar "${KIND_LABEL[p.kind]}" de ${fmt(p.amount)} del ${fmtDate(p.date)}?`)) return;
     await deleteLoanPayment(p.id);
@@ -210,7 +214,7 @@ const LoanDetail = ({ loan, readOnly, onChanged }) => {
           <p className="text-[11px] text-gray-500">
             Prestado {fmt(loan.principal)} · {loan.term_months ? `${loan.term_months} meses` : 'sin plazo'} ·
             interés {pct(loan.monthly_rate_pct)}{loan.monthly_rate_pct != null && loan.rate_estimated && <b className="text-amber-700"> ESTIMADO</b>} ·
-            cuota {loan.installment ? fmt(loan.installment) : 'libre'} · aviso desde el {loan.due_day}
+            cuota {loan.installment ? fmt(loan.installment) : 'libre'}{loan.monthly_insurance ? ` (con ${fmt(loan.monthly_insurance)} de seguro)` : ''} · aviso desde el {loan.due_day}
           </p>
         </div>
         <div className="text-right">
@@ -220,13 +224,13 @@ const LoanDetail = ({ loan, readOnly, onChanged }) => {
         </div>
       </div>
       <p className="text-[11px] text-gray-500 mt-1">
-        Pagado {fmt(loan.paid_total)}{loan.interest_total ? ` · de eso, intereses ${fmt(loan.interest_total)} (saldo × tasa, una vez por mes${loan.rate_estimated ? ', ESTIMADO' : ''})` : ''}.
+        Pagado {fmt(loan.paid_total)}{loan.interest_total ? ` · de eso, intereses ${fmt(loan.interest_total)} (saldo × tasa, una vez por mes${loan.rate_estimated ? ', ESTIMADO' : ''})` : ''}{loan.insurance_total ? ` · seguro ${fmt(loan.insurance_total)}` : ''}.
         {!loan.monthly_rate_pct && ' Sin tasa: todo el pago baja la deuda.'}
       </p>
       {loan.payments.length > 0 && (
         <div className="overflow-x-auto mt-2">
           <table className="w-full text-xs min-w-[520px]">
-            <thead><tr className="text-gray-500 text-left"><th className="py-1">Fecha</th><th>Tipo</th><th className="text-right">Valor</th><th className="text-right">Interés</th><th className="text-right">Baja la deuda</th><th className="text-right">Saldo después</th><th /></tr></thead>
+            <thead><tr className="text-gray-500 text-left"><th className="py-1">Fecha</th><th>Tipo</th><th className="text-right">Valor</th><th className="text-right">Interés</th>{hasInsurance && <th className="text-right">Seguro</th>}<th className="text-right">Baja la deuda</th><th className="text-right">Saldo después</th><th /></tr></thead>
             <tbody className="divide-y divide-gray-100">
               {loan.payments.slice().reverse().map(p => (
                 <tr key={p.id}>
@@ -234,6 +238,7 @@ const LoanDetail = ({ loan, readOnly, onChanged }) => {
                   <td title={p.note || ''}>{KIND_LABEL[p.kind]}{p.note ? ` · ${p.note}` : ''}</td>
                   <td className="text-right whitespace-nowrap">{fmt(p.amount)}</td>
                   <td className="text-right whitespace-nowrap">{p.interest ? fmt(p.interest) : '—'}</td>
+                  {hasInsurance && <td className="text-right whitespace-nowrap">{p.insurance ? fmt(p.insurance) : '—'}</td>}
                   <td className="text-right whitespace-nowrap">{fmt(p.capital)}</td>
                   <td className="text-right whitespace-nowrap font-medium">{fmt(p.balance_after)}</td>
                   <td className="text-right">{!readOnly && !p.expense_id && (
@@ -286,7 +291,7 @@ const GroupDialog = ({ group, onClose, onChanged }) => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
               <div className="rounded-xl bg-gray-50 p-3"><p className="text-[11px] text-gray-500">Prestado</p><p className="font-bold">{fmt(group.principal)}</p></div>
               <div className="rounded-xl bg-emerald-50 p-3"><p className="text-[11px] text-gray-500">Pagado</p><p className="font-bold text-emerald-700">{fmt(group.paid_total)}</p></div>
-              <div className="rounded-xl bg-amber-50 p-3"><p className="text-[11px] text-gray-500">De eso, intereses</p><p className="font-bold text-amber-800">{fmt(group.interest_total)}</p></div>
+              <div className="rounded-xl bg-amber-50 p-3"><p className="text-[11px] text-gray-500">De eso, intereses</p><p className="font-bold text-amber-800">{fmt(group.interest_total)}</p>{group.insurance_total > 0 && <p className="text-[11px] text-gray-500">y seguro {fmt(group.insurance_total)}</p>}</div>
               <div className="rounded-xl bg-indigo-50 p-3"><p className="text-[11px] text-gray-500">Falta</p><p className="font-bold text-indigo-900">{fmt(group.balance)}</p></div>
             </div>
             {group.pending_this_month.length > 0 && (
