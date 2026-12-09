@@ -17,6 +17,7 @@ import EmployeeSelect from '../components/employees/EmployeeSelect';
 import { getEmployeeNames } from '../utils/employeeGroups';
 import { getColombiaDate } from '../utils/dateUtils';
 import { textMatches, inDateRange, anyFilter } from '../utils/tableFilters';
+import { distinctConcept } from '../utils/fixedPayments';
 
 const fmt = (v) =>
   new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(Math.round(v || 0));
@@ -333,7 +334,23 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
 
   // Gastos fijos: el último pago del mes (lo abre el lápiz para corregirlo) y la
   // ficha (nombre, referencia, día de pago), que no toca la plata.
-  const lastPayment = (f) => (f.payments || [])[(f.payments || []).length - 1] || null;
+  // Con un solo pago, el lápiz lo abre; con varios (sueldo por empleada, cuota
+  // por préstamo) cada pago tiene su propio lápiz en la lista de la fila.
+  const onlyPayment = (f) => ((f.payments || []).length === 1 ? f.payments[0] : null);
+  const PaymentList = ({ f }) => ((f.payments || []).length > 1 ? (
+    <ul className="mt-1 space-y-0.5">
+      {f.payments.map((p, i, all) => (
+        <li key={p.id}>
+          <button type="button" onClick={() => openEdit(p)} title={`Corregir: ${p.concept}`}
+            className="inline-flex items-center gap-1 text-[11px] text-gray-600 hover:text-blue-700">
+            <Pencil className="w-3 h-3 flex-shrink-0" />
+            <span className="max-w-[11rem] truncate">{distinctConcept(p, all)}</span>
+            <span className="whitespace-nowrap">{fmt(p.total)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  ) : null);
   const openFixedCard = (f) => setFixedForm({ ...f, subcategory: subValueOf(f), amount: String(Math.round(f.amount || 0)) });
 
   const closeForm = () => {
@@ -518,7 +535,7 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
                   Estás corrigiendo este movimiento{editingOriginal.period !== ym ? ` (corresponde a ${periodMonth(editingOriginal.period)})` : ''}: no se anota uno nuevo.
                 </p>
                 <p className="text-xs mt-0.5">
-                  Antes {fmt(before)} · ahora {fmt(after)}. {effect || (movesBoth ? 'Las cuentas no cambian.' : 'Las cuentas se ajustan por la diferencia.')}
+                  Antes {fmt(before)} · ahora {fmt(after)}{(editingOriginal.fee || formFee) ? ' (con 4x1000)' : ''}. {effect || (movesBoth ? 'Las cuentas no cambian.' : 'Las cuentas se ajustan por la diferencia.')}
                 </p>
               </div>
             );
@@ -527,18 +544,38 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
           {/* Registrar pago de un gasto fijo: si el recibo es del mes anterior (ese pago se anotó
               con un estimado, ej. la luz), se corrige ese pago en vez de anotar otro. */}
           {!editingId && fixedContext?.previous_payment && (() => {
-            const prev = fixedContext.previous_payment;
+            // Varios pagos a propósito (sueldo por empleada, cuota por préstamo): uno por botón
+            const prevs = fixedContext.previous_payments?.length ? fixedContext.previous_payments : [fixedContext.previous_payment];
+            const prev = prevs[prevs.length - 1];
             const prevName = periodMonth(prev.period);
+            const prevTotal = prevs.reduce((s, p) => s + (p.total || 0), 0);
             return (
               <div className="px-4 py-3 rounded-lg bg-amber-50 border border-amber-300 text-sm text-amber-900 space-y-2">
                 <p>
-                  En <strong>{prevName}</strong>, «{fixedContext.name}» se anotó por <strong>{fmt(prev.total_with_fee)}</strong> (fecha {prev.date}).
+                  {prevs.length === 1 ? (
+                    <>En <strong>{prevName}</strong>, «{fixedContext.name}» se anotó por <strong>{fmt(prev.total)}</strong> (fecha {prev.date}).</>
+                  ) : (
+                    <>En <strong>{prevName}</strong>, «{fixedContext.name}» se anotó en {prevs.length} pagos por <strong>{fmt(prevTotal)}</strong> en total.</>
+                  )}{' '}
                   Si el recibo que llegó es el de {prevName} (por ejemplo, porque se anotó un valor estimado), <strong>no anotes otro pago</strong>: corrige ese y las cuentas se ajustan solo por la diferencia.
                 </p>
-                <button type="button" onClick={() => openEdit(prev)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700">
-                  <Pencil className="w-3.5 h-3.5" /> Corregir el pago de {prevName}
-                </button>
+                {prevs.length === 1 ? (
+                  <button type="button" onClick={() => openEdit(prev)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700">
+                    <Pencil className="w-3.5 h-3.5" /> Corregir el pago de {prevName}
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {prevs.map((p, i, all) => (
+                      <button type="button" key={p.id} onClick={() => openEdit(p)} title={p.concept}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-600 text-white rounded-lg hover:bg-amber-700">
+                        <Pencil className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span className="max-w-[14rem] truncate">{distinctConcept(p, all)}</span>
+                        <span className="whitespace-nowrap">{fmt(p.total)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <p className="text-xs text-amber-800">Si es el pago de este mes, sigue llenando el formulario.</p>
               </div>
             );
@@ -865,6 +902,7 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
                         <p className="font-medium text-gray-800 text-sm">{f.name}</p>
                         <p className="text-[11px] text-gray-500">Vence {f.due_date} · Ref. {fmt(f.amount)}</p>
                         {f.paid_amount > 0 && <p className="text-[11px] text-gray-700">Pagado {fmt(f.paid_amount)} el {f.paid_date}</p>}
+                        <PaymentList f={f} />
                       </div>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-semibold capitalize flex-shrink-0 ${STATUS_STYLE[f.status]}`}>{f.status}</span>
                     </div>
@@ -872,8 +910,8 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
                       {f.status !== 'pagado' && f.active && (
                         <button onClick={() => openFromFixed(f)} className="px-3 py-1.5 text-xs font-medium bg-gray-900 text-white rounded-lg">Registrar pago</button>
                       )}
-                      {lastPayment(f) && (
-                        <button onClick={() => openEdit(lastPayment(f))} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-gray-300 rounded-lg">
+                      {onlyPayment(f) && (
+                        <button onClick={() => openEdit(onlyPayment(f))} className="inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-gray-300 rounded-lg">
                           <Pencil className="w-3.5 h-3.5" /> Corregir pago
                         </button>
                       )}
@@ -908,9 +946,7 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
                         <td className="px-3 py-2.5">
                           <span className={`px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${STATUS_STYLE[f.status]}`}>{f.status}</span>
                           {f.paid_date && <span className="block text-[11px] text-gray-500 mt-0.5">{f.paid_date}</span>}
-                          {(f.payments || []).length > 1 && (
-                            <span className="block text-[11px] text-red-600 mt-0.5">{f.payments.length} pagos este mes</span>
-                          )}
+                          <PaymentList f={f} />
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-1 justify-end">
@@ -918,9 +954,9 @@ const CuentasGastos = ({ onEntriesChanged } = {}) => {
                               <button onClick={() => openFromFixed(f)} className="px-2.5 py-1 text-xs font-medium bg-gray-900 text-white rounded-lg hover:bg-gray-800 whitespace-nowrap">Registrar pago</button>
                             )}
                             {/* El lápiz corrige el pago (no anota otro); la ficha va aparte (2026-12-09) */}
-                            {lastPayment(f) && (
+                            {onlyPayment(f) && (
                               <button aria-label={`Corregir el pago de ${f.name}`} title="Corregir este pago: las cuentas se ajustan por la diferencia"
-                                onClick={() => openEdit(lastPayment(f))} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil className="w-3.5 h-3.5" /></button>
+                                onClick={() => openEdit(onlyPayment(f))} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Pencil className="w-3.5 h-3.5" /></button>
                             )}
                             <button onClick={() => openFixedCard(f)} title="Nombre, valor de referencia y día de pago (no toca la plata)"
                               className="px-2 py-1 text-[11px] text-gray-600 hover:bg-gray-100 rounded-lg">Ficha</button>

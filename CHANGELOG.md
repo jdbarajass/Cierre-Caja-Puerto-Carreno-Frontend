@@ -9,6 +9,8 @@
 - "Registrar pago" muestra, si existe, lo que se anotó el mes anterior con un botón **"Corregir el pago de <mes>"** (por si el recibo es de ese mes, con valor estimado).
 - Al corregir un movimiento, el formulario dice "Corregir movimiento", aclara que no se anota uno nuevo y muestra antes / ahora y cuánto vuelve o sale de las cuentas. Usa `payments` y `previous_payment` de `GET /api/expenses/fixed` (CHANGELOG del backend).
 - Lint y build sin errores; 10/10 `npm test`.
+- Ajustes tras revisarlo en producción: con varios pagos en el mes (sueldo por empleada, cuota por préstamo) la fila lista cada pago con su lápiz y solo lo que lo distingue (`distinctConcept` en `utils/fixedPayments.js`, con pruebas: "$37.000.000", "Rita"), en gris (antes "N pagos este mes" en rojo, que parecía un error, y el lápiz abría solo el último); los montos de esa lista y del aviso van sin 4x1000 para sumar igual que la columna Pagado; el aviso de "Registrar pago" muestra todos los pagos del mes anterior (`previous_payments`) con un botón por pago; al corregir, "antes / ahora" dice "(con 4x1000)" cuando aplica. Verificado con Playwright contra producción sin guardar nada. 12/12 `npm test`.
+
 
 ## [2026-12-05] Préstamos: anotaciones debajo de la tarjeta
 
