@@ -26,7 +26,7 @@ const todayStr = () => {
   const d = getColombiaDate();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const pct = (v) => (v == null ? '—' : `${Number(v).toLocaleString('es-CO', { maximumFractionDigits: 2 })} %`);
+const pct = (v) => (v == null ? '—' : `${Number(v).toLocaleString('es-CO', { maximumFractionDigits: 4 })} %`);
 
 // De dónde salió la plata del pago
 const SOURCES = [
@@ -229,19 +229,19 @@ const LoanDetail = ({ loan, readOnly, onChanged }) => {
       </p>
       {loan.payments.length > 0 && (
         <div className="overflow-x-auto mt-2">
-          <table className="w-full text-xs min-w-[520px]">
-            <thead><tr className="text-gray-500 text-left"><th className="py-1">Fecha</th><th>Tipo</th><th className="text-right">Valor</th><th className="text-right">Interés</th>{hasInsurance && <th className="text-right">Seguro</th>}<th className="text-right">Baja la deuda</th><th className="text-right">Saldo después</th><th /></tr></thead>
+          <table className="w-full text-xs min-w-[640px]">
+            <thead><tr className="text-gray-500 text-left"><th className="py-1">Fecha</th><th className="pl-2">Tipo</th><th className="text-right pl-3">Valor</th><th className="text-right pl-3">Interés</th>{hasInsurance && <th className="text-right pl-3">Seguro</th>}<th className="text-right pl-3">Baja la deuda</th><th className="text-right pl-3">Saldo después</th><th /></tr></thead>
             <tbody className="divide-y divide-gray-100">
               {loan.payments.slice().reverse().map(p => (
                 <tr key={p.id}>
                   <td className="py-1 whitespace-nowrap">{fmtDate(p.date)}</td>
-                  <td title={p.note || ''}>{KIND_LABEL[p.kind]}{p.note ? ` · ${p.note}` : ''}</td>
-                  <td className="text-right whitespace-nowrap">{fmt(p.amount)}</td>
-                  <td className="text-right whitespace-nowrap">{p.interest ? fmt(p.interest) : '—'}</td>
-                  {hasInsurance && <td className="text-right whitespace-nowrap">{p.insurance ? fmt(p.insurance) : '—'}</td>}
-                  <td className="text-right whitespace-nowrap">{fmt(p.capital)}</td>
-                  <td className="text-right whitespace-nowrap font-medium">{fmt(p.balance_after)}</td>
-                  <td className="text-right">{!readOnly && !p.expense_id && (
+                  <td className="pl-2" title={p.note || ''}>{KIND_LABEL[p.kind]}{p.note ? ` · ${p.note}` : ''}</td>
+                  <td className="text-right pl-3 whitespace-nowrap">{fmt(p.amount)}</td>
+                  <td className="text-right pl-3 whitespace-nowrap">{p.interest ? fmt(p.interest) : '—'}</td>
+                  {hasInsurance && <td className="text-right pl-3 whitespace-nowrap">{p.insurance ? fmt(p.insurance) : '—'}</td>}
+                  <td className="text-right pl-3 whitespace-nowrap">{fmt(p.capital)}</td>
+                  <td className="text-right pl-3 whitespace-nowrap font-medium">{fmt(p.balance_after)}</td>
+                  <td className="text-right pl-3">{!readOnly && !p.expense_id && (
                     <button aria-label="Borrar" onClick={() => remove(p)} className="p-1 text-gray-400 hover:text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                   )}</td>
                 </tr>

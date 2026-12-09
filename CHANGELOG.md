@@ -5,6 +5,7 @@
 ## [2026-12-09] Préstamos: seguro aparte del interés
 
 - `LoansCards.jsx`: campo "Seguro al mes" al editar un préstamo ("Cuota (con seguro)"); el detalle dice "cuota X (con Y de seguro)", columna Seguro en la tabla de pagos cuando hay seguro y "y seguro" debajo de "De eso, intereses" en la tarjeta. Backend: `Loan.monthly_insurance` (ver su CHANGELOG).
+- Tras verla en producción (pedido del usuario): la tasa se muestra con hasta 4 decimales (1,6152 %, antes 1,62 %) y la tabla de pagos tiene espacio entre columnas (`pl-3`, ancho mínimo 640 px); antes las cifras quedaban pegadas con la columna Seguro.
 
 ## [2026-12-09] Gastos: el lápiz corrige, no anota uno nuevo
 
