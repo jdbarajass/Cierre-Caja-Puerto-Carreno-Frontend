@@ -2,6 +2,12 @@
 
 ---
 
+## [2026-12-16] "¡Ups! Algo salió mal" al iniciar sesión (versión vieja en la pestaña)
+
+- Causa: cada despliegue cambia el nombre de los archivos JS de las páginas (`Dashboard-<hash>.js`). Una pestaña abierta desde antes (por ejemplo la del login tras vencer la sesión de 8 h) pedía el archivo viejo; Vercel respondía con el `index.html` (200, `text/html`) por la regla de `vercel.json`, la página no cargaba y salía el `ErrorBoundary`. Quitar `/dashboard` de la URL lo "arreglaba" porque recargaba la app completa.
+- `utils/chunkReload.js` (nuevo): `lazyWithReload` (todas las rutas de `App.jsx`) y el evento `vite:preloadError` (`main.jsx`) recargan la página una vez (máximo una cada 30 s, para no entrar en ciclo sin internet).
+- `ErrorBoundary`: si el error es de ese tipo recarga solo; el botón "Reintentar" ahora recarga la página (antes solo limpiaba el estado y volvía a fallar).
+- `vercel.json`: `/assets/*` ya no se reescribe a `index.html` (un archivo que no existe da 404). `public/sw.js` (caché v3): nunca guarda HTML como si fuera un JS/CSS.
 ## [2026-12-09] Préstamos: seguro aparte del interés
 
 - `LoansCards.jsx`: campo "Seguro al mes" al editar un préstamo ("Cuota (con seguro)"); el detalle dice "cuota X (con Y de seguro)", columna Seguro en la tabla de pagos cuando hay seguro y "y seguro" debajo de "De eso, intereses" en la tarjeta. Backend: `Loan.monthly_insurance` (ver su CHANGELOG).

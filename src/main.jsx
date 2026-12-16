@@ -6,6 +6,13 @@ import App from './App.jsx'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/schibsted-grotesk'
 import './index.css'
+import { reloadForNewVersion } from './utils/chunkReload'
+
+// Vite avisa con este evento cuando no puede cargar un archivo de la app
+// (pestaña abierta desde antes de un despliegue): recargar trae la versión nueva.
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadForNewVersion()) event.preventDefault()
+})
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

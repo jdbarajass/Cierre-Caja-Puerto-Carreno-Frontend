@@ -2,6 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import logger from '../../utils/logger';
+import { isChunkLoadError, reloadForNewVersion } from '../../utils/chunkReload';
 
 /**
  * Error Boundary para capturar errores de React
@@ -17,13 +18,17 @@ class ErrorBoundary extends React.Component {
     };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError() {
     return { hasError: true };
   }
 
   componentDidCatch(error, errorInfo) {
     // Log el error
     logger.error('Error capturado por Error Boundary:', error, errorInfo);
+
+    // Pestaña con una versión vieja de la app (hubo un despliegue): recargar
+    // trae la versión nueva en vez de dejar al usuario en esta pantalla.
+    if (isChunkLoadError(error) && reloadForNewVersion()) return;
 
     this.setState({
       error,
@@ -35,13 +40,10 @@ class ErrorBoundary extends React.Component {
   }
 
   handleReset = () => {
-    this.setState({
-      hasError: false,
-      error: null,
-      errorInfo: null,
-    });
-    // Opcionalmente recargar la página
-    // window.location.reload();
+    // Recargar la página: solo limpiar el estado volvía a fallar igual,
+    // porque React guarda el error de la página que no cargó. El borrador del
+    // cierre está en localStorage y la sesión se conserva.
+    window.location.reload();
   };
 
   render() {

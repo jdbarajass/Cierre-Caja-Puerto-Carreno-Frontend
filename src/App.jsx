@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -8,35 +8,36 @@ import Unauthorized from './components/Unauthorized';
 import MainLayout from './components/layout/MainLayout';
 import AppLoader from './components/common/AppLoader';
 import ExperienceLayer from './experience/ExperienceLayer';
+import { lazyWithReload } from './utils/chunkReload';
 
 // Lazy loading de componentes existentes
-const Dashboard = lazy(() => import('./components/Dashboard'));
-const MonthlySales = lazy(() => import('./components/MonthlySales'));
-const ProductosLayout = lazy(() => import('./components/productos/ProductosLayout'));
-const AnalyticsLayout = lazy(() => import('./components/analytics/AnalyticsLayout'));
-const UnifiedInventoryAnalysis = lazy(() => import('./components/inventory/UnifiedInventoryAnalysis'));
-const StoreComparison = lazy(() => import('./pages/StoreComparison'));
-const CustomerInsights = lazy(() => import('./pages/CustomerInsights'));
-const Garments = lazy(() => import('./pages/Garments'));
-const Arrivals = lazy(() => import('./pages/Arrivals'));
-const SalesPatterns = lazy(() => import('./pages/SalesPatterns'));
-const SellerGoals = lazy(() => import('./pages/SellerGoals'));
-const History2025 = lazy(() => import('./pages/History2025'));
-const FactsBackup = lazy(() => import('./pages/FactsBackup'));
+const Dashboard = lazyWithReload(() => import('./components/Dashboard'));
+const MonthlySales = lazyWithReload(() => import('./components/MonthlySales'));
+const ProductosLayout = lazyWithReload(() => import('./components/productos/ProductosLayout'));
+const AnalyticsLayout = lazyWithReload(() => import('./components/analytics/AnalyticsLayout'));
+const UnifiedInventoryAnalysis = lazyWithReload(() => import('./components/inventory/UnifiedInventoryAnalysis'));
+const StoreComparison = lazyWithReload(() => import('./pages/StoreComparison'));
+const CustomerInsights = lazyWithReload(() => import('./pages/CustomerInsights'));
+const Garments = lazyWithReload(() => import('./pages/Garments'));
+const Arrivals = lazyWithReload(() => import('./pages/Arrivals'));
+const SalesPatterns = lazyWithReload(() => import('./pages/SalesPatterns'));
+const SellerGoals = lazyWithReload(() => import('./pages/SellerGoals'));
+const History2025 = lazyWithReload(() => import('./pages/History2025'));
+const FactsBackup = lazyWithReload(() => import('./pages/FactsBackup'));
 
 // Lazy loading de componentes de Estadísticas Avanzadas (APIs Directas)
-const DirectStatsDashboard = lazy(() => import('./components/direct/DirectStatsDashboard'));
-const DirectSalesTotals = lazy(() => import('./components/direct/DirectSalesTotals'));
-const DirectSalesDocuments = lazy(() => import('./components/direct/DirectSalesDocuments'));
+const DirectStatsDashboard = lazyWithReload(() => import('./components/direct/DirectStatsDashboard'));
+const DirectSalesTotals = lazyWithReload(() => import('./components/direct/DirectSalesTotals'));
+const DirectSalesDocuments = lazyWithReload(() => import('./components/direct/DirectSalesDocuments'));
 
 // Lazy loading de páginas de administración
-const UsersManagement = lazy(() => import('./pages/UsersManagement'));
-const KoajCodes = lazy(() => import('./pages/KoajCodes'));
-const EmployeesLayout = lazy(() => import('./components/employees/EmployeesLayout'));
-const CuentasRecompras = lazy(() => import('./pages/CuentasRecompras'));
-const CuentasLayout = lazy(() => import('./pages/CuentasLayout'));
-const NotesTasksLayout = lazy(() => import('./pages/NotesTasksLayout'));
-const InventoryAdjustments = lazy(() => import('./pages/InventoryAdjustments'));
+const UsersManagement = lazyWithReload(() => import('./pages/UsersManagement'));
+const KoajCodes = lazyWithReload(() => import('./pages/KoajCodes'));
+const EmployeesLayout = lazyWithReload(() => import('./components/employees/EmployeesLayout'));
+const CuentasRecompras = lazyWithReload(() => import('./pages/CuentasRecompras'));
+const CuentasLayout = lazyWithReload(() => import('./pages/CuentasLayout'));
+const NotesTasksLayout = lazyWithReload(() => import('./pages/NotesTasksLayout'));
+const InventoryAdjustments = lazyWithReload(() => import('./pages/InventoryAdjustments'));
 
 // Componente de carga
 const LoadingFallback = () => <AppLoader label="Cargando…" />;

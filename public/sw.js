@@ -8,7 +8,8 @@
  * interferir con la lógica de auto-discovery/reintentos de src/services/api.js
  * ni con cookies/credenciales.
  */
-const CACHE_NAME = 'koaj-cierre-shell-v2';
+// v3: descarta cachés que pudieran tener HTML guardado como si fuera un JS.
+const CACHE_NAME = 'koaj-cierre-shell-v3';
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon-koaj.svg'];
 
 self.addEventListener('install', (event) => {
@@ -59,7 +60,10 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          if (response.ok) {
+          // Nunca guardar una página HTML en lugar de un JS/CSS (pasaba cuando
+          // el archivo pedido era de una versión vieja ya borrada).
+          const isHtml = (response.headers.get('content-type') || '').includes('text/html');
+          if (response.ok && (!isHtml || SHELL_URLS.includes(url.pathname))) {
             const clone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }

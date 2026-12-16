@@ -9,6 +9,10 @@ Frontend del sistema de cierre de caja KOAJ (Puerto Carreño). Ver `README.md` p
 - `ProtectedRoute` remonta layout + página al cambiar de tienda (`key` por tienda): las páginas solo tienen que cargar sus datos al montar.
 - Todo lo que se guarde localmente con datos de una tienda debe llevar la tienda en la clave (ver `utils/cashClosingDraft.js`).
 
+## Rutas y despliegues
+
+- Páginas nuevas en `App.jsx` con `lazyWithReload` (`src/utils/chunkReload.js`), no con `React.lazy`: si la pestaña quedó con una versión vieja tras un despliegue, recarga en vez de mostrar "¡Ups! Algo salió mal". `vercel.json` no reescribe `/assets/*` a `index.html`.
+
 ## Fechas
 
 - La fecha de hoy siempre con `getColombiaTodayString()` / `getColombiaDate()` (`src/utils/dateUtils.js`), nunca `new Date().toISOString()` (es UTC: después de las 7 pm de Colombia da mañana). Formularios con fecha por defecto: el objeto vacío como función, para que la fecha se calcule al abrirlo.
