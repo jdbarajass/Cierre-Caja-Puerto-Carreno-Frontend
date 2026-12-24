@@ -82,6 +82,39 @@ const MethodTotal = ({ label, value, tone }) => (
   </div>
 );
 
+// Aviso (no bloquea): lo registrado por cuenta no coincide con los recibos de Alegra
+const TransferAccountsNotice = ({ data }) => (
+  <div role="alert" className="mb-3 rounded-lg border border-yellow-300 bg-yellow-50 p-3">
+    <h4 className="text-sm font-semibold text-yellow-900">Revisa a qué cuenta entró cada transferencia</h4>
+    <table className="mt-2 w-full text-xs text-gray-900">
+      <thead>
+        <tr className="text-gray-600">
+          <th scope="col" className="py-1 text-left font-medium">Cuenta</th>
+          <th scope="col" className="py-1 text-right font-medium">Alegra</th>
+          <th scope="col" className="py-1 text-right font-medium">Registrado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {data.cuentas.filter((c) => c.alegra || c.registrado).map((c) => (
+          <tr key={c.key} className={c.coincide ? '' : 'font-bold text-yellow-900'}>
+            <th scope="row" className="py-1 text-left font-[inherit]">{c.label}</th>
+            <td className="py-1 text-right tabular-nums">{c.alegra_formatted}</td>
+            <td className="py-1 text-right tabular-nums">{c.registrado_formatted}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {data.sin_cuenta > 0 && (
+      <p className="mt-2 text-xs text-gray-700">
+        Alegra tiene {data.sin_cuenta_formatted} en transferencias sin una de estas cuentas.
+      </p>
+    )}
+    <p className="mt-2 text-xs text-gray-700">
+      Si lo registrado está mal, corrígelo y envía el cierre otra vez antes de que pase a Cuentas. Si el error está en Alegra, avísale al administrador.
+    </p>
+  </div>
+);
+
 // Monto numérico de un total de la preconsulta ({ total, formatted })
 const preTotal = (t) => (t && Number.isFinite(t.total) ? t.total : parseInt(String(t?.formatted || '').replace(/\D/g, ''), 10) || 0);
 
@@ -1103,6 +1136,13 @@ const Dashboard = () => {
                     <dl className="space-y-2.5">
                       <MethodTotal label="Efectivo" value={preconsultaData.totales.efectivo.formatted} tone="bg-blue-600" />
                       <MethodTotal label="Transferencia" value={preconsultaData.totales.transferencia.formatted} tone="bg-purple-600" />
+                      {/* A qué cuenta entró cada transferencia (recibos de Alegra) */}
+                      {preconsultaData.totales.transferencia.detalle?.map((d) => (
+                        <div key={d.key} className="flex items-center justify-between gap-3 pl-6 text-[13px]">
+                          <dt className={d.key === 'sin_identificar' ? 'text-orange-700' : 'text-gray-600'}>{d.label}</dt>
+                          <dd className="font-medium text-gray-700">{d.formatted}</dd>
+                        </div>
+                      ))}
                       <MethodTotal label="Tarjeta Débito" value={preconsultaData.totales.tarjeta_debito.formatted} tone="bg-orange-500" />
                       <MethodTotal label="Tarjeta Crédito" value={preconsultaData.totales.tarjeta_credito.formatted} tone="bg-pink-500" />
                     </dl>
@@ -1704,15 +1744,20 @@ const Dashboard = () => {
         {/* Modal de Éxito */}
         {showSuccessModal && (
           <div className="fixed inset-0 bg-gray-950/50 backdrop-blur-[2px] animate-backdrop flex items-end sm:items-center justify-center z-[70] sm:p-4" role="dialog" aria-modal="true" aria-labelledby="dlg-exito" ref={successDialogRef}>
-            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-settle pb-sheet">
+            <div className="bg-white rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-settle pb-sheet max-h-[92dvh] overflow-y-auto overscroll-contain">
               <div className="text-center">
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
                   <CheckCircle2 className="w-10 h-10 text-green-600" />
                 </div>
                 <h3 id="dlg-exito" className="text-2xl font-bold text-gray-900 mb-2 leading-tight">¡Cierre Exitoso!</h3>
                 <p className="text-gray-600 mb-6">
-                  Los montos registrados coinciden con los datos de Alegra. El cierre se ha realizado correctamente.
+                  {results?.validation?.transferencias_por_cuenta?.avisar
+                    ? 'Los totales coinciden con Alegra, pero hay transferencias en una cuenta distinta.'
+                    : 'Los montos registrados coinciden con los datos de Alegra. El cierre se ha realizado correctamente.'}
                 </p>
+                {results?.validation?.transferencias_por_cuenta?.avisar && (
+                  <TransferAccountsNotice data={results.validation.transferencias_por_cuenta} />
+                )}
                 <button
                   onClick={() => setShowSuccessModal(false)}
                   className="w-full bg-emerald-600 text-white h-12 rounded-xl font-semibold hover:bg-emerald-700 transition-colors"
@@ -2199,6 +2244,11 @@ const Dashboard = () => {
                         <p className="text-sm mb-3 font-medium text-red-700">
                           Este cierre no se va a sincronizar con Cuentas hasta que salga Cierre exitoso. Corrige los valores y vuelve a enviarlo.
                         </p>
+                      )}
+
+                      {/* La suma de transferencias puede cuadrar y aun así estar en la cuenta equivocada */}
+                      {results.validation.transferencias_por_cuenta?.avisar && (
+                        <TransferAccountsNotice data={results.validation.transferencias_por_cuenta} />
                       )}
 
                       {/* Mostrar diferencias si existen */}

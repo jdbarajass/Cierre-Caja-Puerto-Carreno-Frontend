@@ -2,6 +2,11 @@
 
 ---
 
+## [2026-12-24] Cierre de Caja: transferencias separadas por cuenta
+
+- `Dashboard.jsx`, ventas del día en Alegra: debajo de "Transferencia" sale cuánto entró a cada cuenta (QR, Nequi, Daviplata, Addi...), de `totales.transferencia.detalle` de la preconsulta. Solo informa: no llena el formulario ni cambia la validación. Si el backend no lo manda, se ve como antes.
+- Resultados del cierre: aviso "Revisa a qué cuenta entró cada transferencia" con Alegra frente a lo registrado (`validation.transferencias_por_cuenta.avisar`), aunque el cierre salga exitoso. No bloquea.
+
 ## [2026-12-16] "¡Ups! Algo salió mal" al iniciar sesión (versión vieja en la pestaña)
 
 - Causa: cada despliegue cambia el nombre de los archivos JS de las páginas (`Dashboard-<hash>.js`). Una pestaña abierta desde antes (por ejemplo la del login tras vencer la sesión de 8 h) pedía el archivo viejo; Vercel respondía con el `index.html` (200, `text/html`) por la regla de `vercel.json`, la página no cargaba y salía el `ErrorBoundary`. Quitar `/dashboard` de la URL lo "arreglaba" porque recargaba la app completa.
