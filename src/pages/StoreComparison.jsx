@@ -164,7 +164,7 @@ const StoreComparison = () => {
       {!data && loading && (
         <div className="flex items-center gap-3 rounded-2xl bg-white ring-1 ring-gray-900/5 px-5 py-10 text-sm text-gray-600" role="status">
           <Loader2 className="w-5 h-5 animate-spin" />
-          Consultando las ventas de cada tienda en Alegra… puede tardar un poco en rangos largos.
+          Consultando las ventas de cada tienda… los meses anteriores a septiembre de 2026 tardan más.
         </div>
       )}
 
