@@ -2,6 +2,12 @@
 
 ---
 
+## [2026-12-24] Cierre de Caja: separar las transferencias como dice Alegra
+
+- El Excel del cierre trae todo en QR (así sale el reporte de Alegra) y el cierre del 24-dic de Primavera pasó a Cuentas con $3.741.265 de Nequi en QR. Ahora, si el total de transferencias coincide con Alegra pero alguna está en otra cuenta, el cierre pregunta: "Separar como dice Alegra" o "Dejar como está" (`common/TransferSplitPrompt.jsx`). Sale al subir el Excel, al escribir a mano y otra vez en la confirmación, que no deja confirmar sin responder. Nunca cambia nada sin el clic.
+- Si ya vienen bien separadas no aparece nada. Si Alegra tiene ventas sin cuenta, solo pide revisarlas a mano. Si el total no coincide, el Excel lo avisa y al enviar se vuelve a consultar Alegra (por si hubo ventas después de la preconsulta); si esa consulta falla, el cierre sigue como siempre.
+- Regla y pruebas: `utils/transferSplit.js` (`npm test`).
+
 ## [2026-12-24] Cierre de Caja: transferencias separadas por cuenta
 
 - `Dashboard.jsx`, ventas del día en Alegra: debajo de "Transferencia" sale cuánto entró a cada cuenta (QR, Nequi, Daviplata, Addi...), de `totales.transferencia.detalle` de la preconsulta. Solo informa: no llena el formulario ni cambia la validación. Si el backend no lo manda, se ve como antes.

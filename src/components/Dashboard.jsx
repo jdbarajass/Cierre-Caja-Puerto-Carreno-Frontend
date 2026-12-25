@@ -12,6 +12,8 @@ import InvoicesSummaryBadge from './common/InvoicesSummaryBadge';
 import VoidedInvoicesAlert from './common/VoidedInvoicesAlert';
 import VoidedInvoicesModal from './common/VoidedInvoicesModal';
 import GastosDetalleDialog from './common/GastosDetalleDialog';
+import TransferSplitPrompt from './common/TransferSplitPrompt';
+import { compareTransfers, applyAlegraSplit } from '../utils/transferSplit';
 import { saveDraft, loadDraft, clearDraft } from '../utils/cashClosingDraft';
 import { storeDisplayName } from '../utils/activeStore';
 import { usePublishSceneData } from '../experience/store';
@@ -249,6 +251,26 @@ const Dashboard = () => {
     tarjeta_credito: ''
   });
 
+  // Transferencias por cuenta frente a Alegra (utils/transferSplit.js). Solo
+  // pregunta cuando el total coincide y alguna está en otra cuenta; si ya
+  // vienen bien separadas no aparece nada. "Dejar como está" vale mientras no
+  // cambien los valores, y al confirmar se pregunta una vez más.
+  const [splitKeptForm, setSplitKeptForm] = useState(null);
+  const [splitKeptConfirm, setSplitKeptConfirm] = useState(null);
+  const [splitApplied, setSplitApplied] = useState(false);
+  const [checkingAlegra, setCheckingAlegra] = useState(false);
+  const transferComparison = useMemo(
+    () => compareTransfers(preconsultaData?.totales?.transferencia?.detalle, metodosPago),
+    [preconsultaData, metodosPago]
+  );
+  const askSplit = Boolean(transferComparison?.mismatch && transferComparison.totalMatches);
+  const askSplitInForm = askSplit && splitKeptForm !== transferComparison.signature;
+  const askSplitInConfirm = askSplit && splitKeptConfirm !== transferComparison.signature;
+  const handleApplySplit = () => {
+    setMetodosPago(prev => applyAlegraSplit(prev, transferComparison));
+    setSplitApplied(true);
+  };
+
   // Autoguardado del borrador local: si se pierde la conexión o se recarga
   // la página a mitad del conteo, el trabajo ya ingresado no se pierde.
   useEffect(() => {
@@ -418,6 +440,22 @@ const Dashboard = () => {
     }
   };
 
+  // Trae otra vez las ventas de Alegra sin tocar el formulario. Si falla, el
+  // cierre sigue como siempre: el backend valida al enviarlo.
+  const refreshPreconsulta = async () => {
+    setCheckingAlegra(true);
+    try {
+      const data = await getPreconsulta(closingDate);
+      if (data.success) {
+        setPreconsultaData(prev => (prev && prev.date === data.date ? data : prev));
+      }
+    } catch (err) {
+      console.warn('No se pudo volver a consultar Alegra antes de confirmar:', err.message);
+    } finally {
+      setCheckingAlegra(false);
+    }
+  };
+
   // Función para resetear la preconsulta (cuando cambia la fecha)
   const resetPreconsulta = () => {
     setPreconsultaData(null);
@@ -426,6 +464,8 @@ const Dashboard = () => {
     setDraftRestoredNotice(false);
     setExcelInfo(null);
     setExcelError(null);
+    setSplitKeptForm(null);
+    setSplitApplied(false);
   };
 
   // Sube el Excel del cierre y llena el formulario con lo que trae. No envía
@@ -438,6 +478,8 @@ const Dashboard = () => {
     setExcelLoading(true);
     setExcelError(null);
     setExcelInfo(null);
+    setSplitKeptForm(null);
+    setSplitApplied(false);
     try {
       const data = await parseClosingExcel(file, closingDate);
       const asText = (n) => (n ? String(n) : '');
@@ -466,6 +508,10 @@ const Dashboard = () => {
       const alegraTotal = preconsultaData?.total_ventas?.total;
       if (data.excel_alegra.total != null && alegraTotal != null && Math.abs(data.excel_alegra.total - alegraTotal) >= 100) {
         warnings.push(`En el Excel el total de Alegra es ${formatCurrency(data.excel_alegra.total)}, pero Alegra hoy dice ${formatCurrency(alegraTotal)}.`);
+      }
+      const transfers = compareTransfers(preconsultaData?.totales?.transferencia?.detalle, data.metodos_pago);
+      if (transfers && !transfers.totalMatches) {
+        warnings.push(`En el Excel las transferencias (QR, Nequi, Daviplata y Addi) suman ${formatCurrency(transfers.registradoTotal)}, pero Alegra hoy dice ${formatCurrency(transfers.alegraTotal)}: revísalas a mano.`);
       }
       const base = parseInt(baseCaja) || defaultBaseCaja;
       if (data.excel_totals.base && data.excel_totals.base !== base) {
@@ -537,6 +583,10 @@ const Dashboard = () => {
     };
 
     setConfirmData(confirmationData);
+    setSplitKeptConfirm(null);
+    // El total no coincide con la preconsulta: puede que hubiera más ventas
+    // después de hacerla. Se consulta otra vez antes de dejar confirmar.
+    if (transferComparison && !transferComparison.totalMatches) refreshPreconsulta();
     if (confirmationData.hasGastos) {
       setShowGastosDialog(true);
     } else {
@@ -708,6 +758,8 @@ const Dashboard = () => {
       tarjeta_debito: '',
       tarjeta_credito: ''
     });
+    setSplitKeptForm(null);
+    setSplitApplied(false);
     setResults(null);
     setError(null);
     setShowSuccessModal(false);
@@ -1205,6 +1257,16 @@ const Dashboard = () => {
                       {excelInfo.warnings.map((w, i) => <li key={i}>{w}</li>)}
                     </ul>
                   )}
+                  {askSplitInForm && (
+                    <div className="mt-2">
+                      <TransferSplitPrompt
+                        comparison={transferComparison}
+                        formatCurrency={formatCurrency}
+                        onApply={handleApplySplit}
+                        onKeep={() => setSplitKeptForm(transferComparison.signature)}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1343,6 +1405,22 @@ const Dashboard = () => {
                       <span className="text-gray-600">Total Transferencias (QR)</span>
                       <span className="font-display text-base font-bold text-gray-900">{formatCurrency(totalTransferencias)}</span>
                     </div>
+                  )}
+                  {/* Con Excel la pregunta sale junto al archivo (paso 2) */}
+                  {askSplitInForm && !excelInfo && (
+                    <div className="mt-3">
+                      <TransferSplitPrompt
+                        comparison={transferComparison}
+                        formatCurrency={formatCurrency}
+                        onApply={handleApplySplit}
+                        onKeep={() => setSplitKeptForm(transferComparison.signature)}
+                      />
+                    </div>
+                  )}
+                  {splitApplied && transferComparison && !transferComparison.mismatch && (
+                    <p role="status" className="mt-3 text-sm text-emerald-800 bg-emerald-50 rounded-lg px-3 py-2">
+                      Transferencias separadas como dice Alegra.
+                    </p>
                   )}
                 </fieldset>
 
@@ -1890,6 +1968,17 @@ const Dashboard = () => {
                 )}
               </div>
 
+              {askSplitInConfirm && !checkingAlegra && (
+                <div className="mb-6">
+                  <TransferSplitPrompt
+                    comparison={transferComparison}
+                    formatCurrency={formatCurrency}
+                    onApply={handleApplySplit}
+                    onKeep={() => setSplitKeptConfirm(transferComparison.signature)}
+                  />
+                </div>
+              )}
+
               <p className="text-sm text-gray-700 mb-6 text-center">
                 ¿Está seguro que desea realizar el cierre con estos valores?
               </p>
@@ -1903,9 +1992,10 @@ const Dashboard = () => {
                 </button>
                 <button
                   onClick={handleConfirmSubmit}
-                  className="flex-1 bg-gray-900 text-white h-12 rounded-xl font-semibold hover:bg-gray-800 transition-colors"
+                  disabled={checkingAlegra || askSplitInConfirm}
+                  className="flex-1 bg-gray-900 text-white h-12 rounded-xl font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50"
                 >
-                  Confirmar
+                  {checkingAlegra ? 'Revisando Alegra…' : 'Confirmar'}
                 </button>
               </div>
             </div>

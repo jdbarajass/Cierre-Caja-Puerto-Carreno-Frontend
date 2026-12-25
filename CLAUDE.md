@@ -13,6 +13,10 @@ Frontend del sistema de cierre de caja KOAJ (Puerto Carreño). Ver `README.md` p
 
 - Páginas nuevas en `App.jsx` con `lazyWithReload` (`src/utils/chunkReload.js`), no con `React.lazy`: si la pestaña quedó con una versión vieja tras un despliegue, recarga en vez de mostrar "¡Ups! Algo salió mal". `vercel.json` no reescribe `/assets/*` a `index.html`.
 
+## Cierre de Caja: transferencias por cuenta
+
+- `src/utils/transferSplit.js` (pregunta antes de guardar) repite la regla de `comparar_transferencias_por_cuenta` del backend (aviso después de guardar): si cambia una, cambia la otra. Nunca separar sin el clic: lo real puede ser distinto a Alegra (24-dic, Carreño: $12.400 por QR de una venta Addi).
+
 ## Fechas
 
 - La fecha de hoy siempre con `getColombiaTodayString()` / `getColombiaDate()` (`src/utils/dateUtils.js`), nunca `new Date().toISOString()` (es UTC: después de las 7 pm de Colombia da mañana). Formularios con fecha por defecto: el objeto vacío como función, para que la fecha se calcule al abrirlo.
