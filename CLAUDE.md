@@ -9,6 +9,10 @@ Frontend del sistema de cierre de caja KOAJ (Puerto Carreño). Ver `README.md` p
 - `ProtectedRoute` remonta layout + página al cambiar de tienda (`key` por tienda): las páginas solo tienen que cargar sus datos al montar.
 - Todo lo que se guarde localmente con datos de una tienda debe llevar la tienda en la clave (ver `utils/cashClosingDraft.js`).
 
+## Contraseña de Cuentas (admin de solo lectura)
+
+- `CuentasGate` + `utils/cuentasLock.js`; los datos los protege el backend (`app/services/cuentas_lock.py`, 423). Página nueva con datos de Cuentas: envolverla en `CuentasGate`.
+
 ## Rutas y despliegues
 
 - Páginas nuevas en `App.jsx` con `lazyWithReload` (`src/utils/chunkReload.js`), no con `React.lazy`: si la pestaña quedó con una versión vieja tras un despliegue, recarga en vez de mostrar "¡Ups! Algo salió mal". `vercel.json` no reescribe `/assets/*` a `index.html`.

@@ -3,6 +3,7 @@ import { secureGetItem, secureRemoveItem } from '../utils/secureStorage';
 import { getActiveStoreCode } from '../utils/activeStore';
 import { reportAlegraFailedDays } from '../utils/dataWarnings';
 import { isReadOnly } from '../utils/auth';
+import { getCuentasPass, handleCuentasLocked } from '../utils/cuentasLock';
 
 // URLs de los backends
 const API_LOCALS = [
@@ -139,6 +140,12 @@ const rawAuthenticatedFetch = async (endpoint, options = {}, customTimeout = nul
   const storeCode = getActiveStoreCode();
   if (storeCode && !endpoint.startsWith('/auth/')) {
     headers['X-Store'] = storeCode;
+  }
+
+  // Admin de solo lectura: pase de Cuentas (ver utils/cuentasLock.js)
+  const cuentasPass = isReadOnly() ? getCuentasPass() : null;
+  if (cuentasPass && !endpoint.startsWith('/auth/')) {
+    headers['X-Cuentas-Token'] = cuentasPass;
   }
 
   // Si Content-Type es undefined, eliminarlo
@@ -362,6 +369,7 @@ export const authenticatedFetch = async (endpoint, options = {}, customTimeout =
   }
   const response = await rawAuthenticatedFetch(endpoint, options, customTimeout);
   reportAlegraFailedDays(response);
+  handleCuentasLocked(response);
   return response;
 };
 

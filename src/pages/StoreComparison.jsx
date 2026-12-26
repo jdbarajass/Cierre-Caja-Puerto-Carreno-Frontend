@@ -196,7 +196,7 @@ const StoreComparison = () => {
           )}
 
           <Card title="Operación" subtitle="Datos registrados en este sistema (no dependen de Alegra)">
-            <OperationsTable stores={stores} />
+            <OperationsTable stores={stores} cuentasLocked={Boolean(data?.cuentas_locked)} />
           </Card>
         </div>
       )}
@@ -533,36 +533,44 @@ const OPERATION_ROWS = [
   },
   {
     label: 'Enviado a recompras',
+    cuentas: true,
     value: (o) => formatCOP(o.repurchase_sent),
   },
   {
     label: 'Compras del socio (recompras)',
+    cuentas: true,
     value: (o) => formatCOP(o.repurchase_purchases),
   },
   {
     label: 'Gastos operativos (Cuentas → Gastos, con 4x1000)',
+    cuentas: true,
     value: (o) => formatCOP(o.expenses_operating),
   },
   {
     label: 'Cuotas de crédito',
+    cuentas: true,
     value: (o) => formatCOP(o.expenses_debt || 0),
   },
   {
     label: 'Inversiones, préstamos y retiros de socios',
+    cuentas: true,
     value: (o) => formatCOP(o.expenses_other),
   },
   {
     // Ventas de Alegra − recompras − gastos operativos − cuotas (como Cuentas → Año)
     label: 'Ganancia real (ventas − recompras − gastos − cuotas)',
+    cuentas: true,
     value: (o, s) => (s.sales ? formatCOP(s.sales.total - o.repurchase_sent - (o.expenses_operating || 0) - (o.expenses_debt || 0)) : '—'),
   },
   {
     label: 'Saldo disponible en cuentas (hoy)',
+    cuentas: true,
     value: (o) => formatCOP(o.accounts_balance),
   },
 ];
 
-const OperationsTable = ({ stores }) => (
+// cuentasLocked: admin de solo lectura sin la contraseña de Cuentas (el backend no manda esos datos)
+const OperationsTable = ({ stores, cuentasLocked }) => (
   <div className="overflow-x-auto">
     <table className="w-full text-sm">
       <thead>
@@ -576,7 +584,7 @@ const OperationsTable = ({ stores }) => (
         </tr>
       </thead>
       <tbody>
-        {OPERATION_ROWS.map((row) => (
+        {OPERATION_ROWS.filter((row) => !(cuentasLocked && row.cuentas)).map((row) => (
           <tr key={row.label} className="border-b border-gray-100">
             <td className="py-2.5 pr-4 text-gray-700">{row.label}</td>
             {stores.map((s) => (
@@ -588,6 +596,9 @@ const OperationsTable = ({ stores }) => (
         ))}
       </tbody>
     </table>
+    {cuentasLocked && (
+      <p className="mt-3 text-sm text-gray-600">Los saldos, gastos y recompras están protegidos. Para verlos, entra a Gestión → Cuentas y escribe la contraseña.</p>
+    )}
   </div>
 );
 

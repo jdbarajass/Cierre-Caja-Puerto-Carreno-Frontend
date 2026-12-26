@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import CuentasGate from './components/accounts/CuentasGate';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Login from './components/Login';
 import Unauthorized from './components/Unauthorized';
@@ -83,7 +84,7 @@ const App = () => {
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <MainLayout>
-                      <CuentasLayout />
+                      <CuentasGate><CuentasLayout /></CuentasGate>
                     </MainLayout>
                   </ProtectedRoute>
                 }
@@ -95,7 +96,7 @@ const App = () => {
                 element={
                   <ProtectedRoute allowedRoles={['admin']}>
                     <MainLayout>
-                      <CuentasRecompras />
+                      <CuentasGate><CuentasRecompras /></CuentasGate>
                     </MainLayout>
                   </ProtectedRoute>
                 }

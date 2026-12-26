@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import { secureGetItem, secureSetItem, secureRemoveItem } from '../utils/secureStorage';
 import { authenticatedFetch } from '../services/api';
 import { getActiveStoreCode, setActiveStoreCode, clearActiveStore } from '../utils/activeStore';
+import { clearCuentasPass } from '../utils/cuentasLock';
 import logger from '../utils/logger';
 
 const AuthContext = createContext(null);
@@ -204,6 +205,7 @@ export const AuthProvider = ({ children }) => {
         };
 
         // Guardar en almacenamiento seguro
+        clearCuentasPass(); // cada sesión pide de nuevo la contraseña de Cuentas
         secureSetItem('authToken', jwtToken);
         secureSetItem('authUser', userData);
 
@@ -263,6 +265,7 @@ export const AuthProvider = ({ children }) => {
       secureRemoveItem('authToken');
       secureRemoveItem('authUser');
       clearActiveStore();
+      clearCuentasPass();
 
       setToken(null);
       setUser(null);

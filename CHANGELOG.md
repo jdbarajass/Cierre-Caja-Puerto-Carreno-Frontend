@@ -2,6 +2,11 @@
 
 ---
 
+## [2026-12-25] Contraseña de Cuentas para el admin de solo lectura
+
+- `components/accounts/CuentasGate.jsx` pide la contraseña antes de montar Cuentas y Recompras, solo al usuario de solo lectura. El pase vive en `utils/cuentasLock.js` (sessionStorage) y se borra al salir. Un 423 del backend lo borra y la vuelve a pedir.
+- Comparativo de tiendas: sin la contraseña no salen saldos, gastos, recompras ni ganancia real (el backend no los manda).
+
 ## [2026-12-24] Cierre de Caja: separar las transferencias como dice Alegra
 
 - El Excel del cierre trae todo en QR (así sale el reporte de Alegra) y el cierre del 24-dic de Primavera pasó a Cuentas con $3.741.265 de Nequi en QR. Ahora, si el total de transferencias coincide con Alegra pero alguna está en otra cuenta, el cierre pregunta: "Separar como dice Alegra" o "Dejar como está" (`common/TransferSplitPrompt.jsx`). Sale al subir el Excel, al escribir a mano y otra vez en la confirmación, que no deja confirmar sin responder. Nunca cambia nada sin el clic.
