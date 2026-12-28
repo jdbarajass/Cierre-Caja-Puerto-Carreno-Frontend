@@ -2,6 +2,11 @@
 
 ---
 
+## [2026-12-28] Aviso de día sin cierre con "Hacer el cierre" o "Ese día no se abrió"
+
+- El aviso "No se registró el cierre de caja del <día>" se quedaba para siempre en un día sin venta (25-dic). Al darle clic se abre `layout/PendingClosingsDialog.jsx`: por cada día, "Hacer el cierre" (lleva a la pantalla principal con `?date=<día>&consultar=1` y la consulta a Alegra de ese día se hace sola) y, solo para el admin (no el de solo lectura), "Ese día no se abrió" con confirmación (`markStoreClosedDay` en `api.js`). La vendedora con un solo día pendiente va directo al cierre, como antes.
+- Cuentas → Resumen: si un cierre figura como sincronizado pero no sumó nada (`sync-status.orphaned`, caso del 26-dic de Carreño), aviso rojo con lo que falta por cuenta y el botón "Volver a pasarlo a Cuentas" (`syncDaily(fecha)`).
+
 ## [2026-12-25] Contraseña de Cuentas para el admin de solo lectura
 
 - `components/accounts/CuentasGate.jsx` pide la contraseña antes de montar Cuentas y Recompras, solo al usuario de solo lectura. El pase vive en `utils/cuentasLock.js` (sessionStorage) y se borra al salir. Un 423 del backend lo borra y la vuelve a pedir.

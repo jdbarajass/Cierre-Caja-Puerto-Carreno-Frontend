@@ -167,6 +167,8 @@ const Dashboard = () => {
   // Se valida el formato y que no sea una fecha futura (misma regla que ya
   // aplica el selector de fecha manual más abajo).
   const [searchParams] = useSearchParams();
+  // Fecha cuya consulta a Alegra se hace sola al llegar desde el aviso (?consultar=1)
+  const autoConsultDateRef = useRef(null);
   const getInitialClosingDate = () => {
     const requested = searchParams.get('date');
     const today = getColombiaTodayString();
@@ -534,13 +536,29 @@ const Dashboard = () => {
   useEffect(() => {
     const requested = searchParams.get('date');
     const today = getColombiaTodayString();
-    if (requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && requested <= today && requested !== closingDate) {
+    const valid = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && requested <= today;
+    // "Hacer el cierre" desde el aviso de día sin cierre (?consultar=1): la
+    // consulta a Alegra de ese día se hace sola (ver el efecto de abajo).
+    if (valid && searchParams.get('consultar') === '1') autoConsultDateRef.current = requested;
+    if (valid && requested !== closingDate) {
       setDate(requested);
       setClosingDate(requested);
       resetPreconsulta();
+    } else if (valid && autoConsultDateRef.current === requested && !preconsultaRealizada && !loadingPreconsulta) {
+      autoConsultDateRef.current = null;
+      handlePreconsulta();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  // Hace la consulta pedida por ?consultar=1 cuando el formulario ya quedó en esa fecha
+  useEffect(() => {
+    if (autoConsultDateRef.current && autoConsultDateRef.current === closingDate) {
+      autoConsultDateRef.current = null;
+      handlePreconsulta();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closingDate]);
 
   const handleSubmit = async () => {
     // Validar que haya al menos un valor en monedas o billetes

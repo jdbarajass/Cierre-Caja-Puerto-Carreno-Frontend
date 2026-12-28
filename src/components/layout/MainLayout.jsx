@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import AlegraFailedDaysBanner from './AlegraFailedDaysBanner';
 import RemindersPopup from './RemindersPopup';
+import PendingClosingsDialog from './PendingClosingsDialog';
 import {
   Home,
   Package,
@@ -51,6 +52,8 @@ const MainLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout, activeStore } = useAuth();
+  // Solo el admin (no el de solo lectura) marca "Ese día no se abrió"
+  const canMarkClosedDay = user?.role === 'admin' && !user?.readOnly;
   const storeName = storeDisplayName(activeStore);
   const [currentTime, setCurrentTime] = useState(getColombiaTimeString());
   // Las métricas de este hook solo se muestran en /dashboard (ver "SECCIÓN DE MÉTRICAS"
@@ -88,6 +91,8 @@ const MainLayout = ({ children }) => {
   // Cierres guardados que no salieron exitosos y siguen sin corregir (2026-11-09):
   // el aviso rojo no se quita hasta que se corrijan y reenvíen, o el admin los corrija.
   const [unsuccessfulClosings, setUnsuccessfulClosings] = useState([]);
+  // Ventana del aviso: "Hacer el cierre" o, solo el admin, "Ese día no se abrió" (2026-12-28)
+  const [pendingDialogOpen, setPendingDialogOpen] = useState(false);
 
   const loadPendingClosingDates = async () => {
     try {
@@ -98,6 +103,10 @@ const MainLayout = ({ children }) => {
       // No bloquea el resto de la app si esto falla - el aviso simplemente no aparece.
     }
   };
+
+  // Lleva a la pantalla principal con ese día y ya hace la consulta a Alegra
+  // (Dashboard lee ?consultar=1).
+  const goDoClosing = (date) => navigate(`/dashboard?date=${date}&consultar=1`);
 
   useEffect(() => {
     loadPendingClosingDates();
@@ -743,7 +752,9 @@ const MainLayout = ({ children }) => {
         <div className="bg-amber-50 border-b border-amber-200/70">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
             <button
-              onClick={() => navigate(`/dashboard?date=${pendingClosingDates[0]}`)}
+              onClick={() => (canMarkClosedDay || pendingClosingDates.length > 1
+                ? setPendingDialogOpen(true)
+                : goDoClosing(pendingClosingDates[0]))}
               className="w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-left group rounded-lg"
             >
               <span className="flex items-start gap-3 flex-1 min-w-0">
@@ -755,13 +766,25 @@ const MainLayout = ({ children }) => {
                 </span>
               </span>
               <span className="self-start sm:self-auto ml-8 sm:ml-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-900 text-amber-50 text-xs font-semibold group-hover:bg-amber-950 transition-colors whitespace-nowrap">
-                Hacer el cierre ahora
+                {canMarkClosedDay ? 'Resolver' : 'Hacer el cierre ahora'}
                 <ChevronRight className="w-3.5 h-3.5" />
               </span>
             </button>
           </div>
         </div>
       )}
+      <PendingClosingsDialog
+        open={pendingDialogOpen && pendingClosingDates.length > 0}
+        dates={pendingClosingDates}
+        canMarkClosed={canMarkClosedDay}
+        onClose={() => setPendingDialogOpen(false)}
+        onDoClosing={(date) => { setPendingDialogOpen(false); goDoClosing(date); }}
+        onMarked={(date) => {
+          const rest = pendingClosingDates.filter(d => d !== date);
+          setPendingClosingDates(rest);
+          if (!rest.length) setPendingDialogOpen(false);
+        }}
+      />
 
       {/* AVISO FIJO: cierres guardados que no salieron exitosos (no pasan a Cuentas).
           Para vendedoras y admin; el admin puede corregirlos en Cuentas → Corrección de cierres. */}

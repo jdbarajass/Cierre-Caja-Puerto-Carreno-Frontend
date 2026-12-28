@@ -691,6 +691,26 @@ const CuentasLayout = () => {
     }
   };
 
+  // Cierre marcado como sincronizado que no dejó movimientos (sync-status.orphaned):
+  // con la fecha puntual el backend lo vuelve a pasar, una sola vez.
+  const handleRepairClosing = async (date) => {
+    clearMessages();
+    setSyncing(true);
+    try {
+      const data = await syncDaily(date);
+      if (data.credited && data.credited.length > 0) {
+        setSuccess(`Cierre del ${date} pasado a Cuentas: ${data.credited.map(c => `${c.account}${c.kind === 'excedente' ? ' (excedente)' : ''} ${fmt(c.amount)}`).join(', ')}`);
+      } else {
+        setSuccess(data.message || 'Ese cierre ya tenía sus movimientos: no se sumó nada.');
+      }
+      await Promise.all([loadAccounts(), loadSyncStatus()]);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <div>
       <div className="mb-6">
@@ -814,6 +834,22 @@ const CuentasLayout = () => {
                       {syncStatus.blocked.map(b => b.date).join(', ')}
                     </p>
                   )}
+                  {/* Pasado a Cuentas sin ningún movimiento (caso del 26-dic-2026): se vuelve a pasar con su fecha */}
+                  {syncStatus.orphaned?.map(o => (
+                    <div key={o.date} role="alert" className="max-w-xs ml-auto mt-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-left">
+                      <p className="text-xs text-red-700 font-medium">
+                        El cierre del {o.date} figura como sincronizado pero no sumó nada a las cuentas:{' '}
+                        {o.missing.map(m => `${accounts.find(a => a.payment_key === m.payment_key)?.name || m.payment_key}${m.kind === 'excedente' ? ' (excedente)' : ''} ${fmt(m.amount)}`).join(', ')}.
+                      </p>
+                      <button
+                        onClick={() => handleRepairClosing(o.date)}
+                        disabled={syncing}
+                        className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-700 text-white rounded-lg text-xs font-semibold hover:bg-red-800 disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} /> Volver a pasarlo a Cuentas
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

@@ -451,6 +451,23 @@ export const getPendingClosingDates = async () => {
 };
 
 /**
+ * "Ese día no se abrió" (solo admin): el aviso de cierre pendiente deja de
+ * pedir ese día en la tienda activa (POST /api/cash_closing/closed-days).
+ * @param {string} date - YYYY-MM-DD
+ */
+export const markStoreClosedDay = async (date) => {
+  const response = await authenticatedFetch('/api/cash_closing/closed-days', {
+    method: 'POST',
+    body: JSON.stringify({ date }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || 'No se pudo marcar el día como no abierto');
+  }
+  return data;
+};
+
+/**
  * Función para obtener comparación de ventas año sobre año
  * @param {string} date - Fecha opcional en formato YYYY-MM-DD (si no se proporciona, usa la fecha actual)
  * @returns {Promise} - Promesa con los datos de comparación

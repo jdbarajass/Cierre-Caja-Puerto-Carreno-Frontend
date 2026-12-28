@@ -21,6 +21,10 @@ Frontend del sistema de cierre de caja KOAJ (Puerto Carreño). Ver `README.md` p
 
 - `src/utils/transferSplit.js` (pregunta antes de guardar) repite la regla de `comparar_transferencias_por_cuenta` del backend (aviso después de guardar): si cambia una, cambia la otra. Nunca separar sin el clic: lo real puede ser distinto a Alegra (24-dic, Carreño: $12.400 por QR de una venta Addi).
 
+## Aviso de cierre pendiente
+
+- `layout/PendingClosingsDialog.jsx` (desde el aviso de `MainLayout`): "Hacer el cierre" navega a `/dashboard?date=<día>&consultar=1` y `Dashboard.jsx` hace la consulta a Alegra sola; "Ese día no se abrió" solo para el admin (no el de solo lectura). Cuentas → Resumen muestra `sync-status.orphaned` (cierre sincronizado sin movimientos) con su botón para volver a pasarlo.
+
 ## Fechas
 
 - La fecha de hoy siempre con `getColombiaTodayString()` / `getColombiaDate()` (`src/utils/dateUtils.js`), nunca `new Date().toISOString()` (es UTC: después de las 7 pm de Colombia da mañana). Formularios con fecha por defecto: el objeto vacío como función, para que la fecha se calcule al abrirlo.
