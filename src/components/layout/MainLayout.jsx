@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import AlegraFailedDaysBanner from './AlegraFailedDaysBanner';
 import RemindersPopup from './RemindersPopup';
 import PendingClosingsDialog from './PendingClosingsDialog';
+import SalesCommissionRow from './SalesCommissionRow';
 import {
   Home,
   Package,
@@ -980,6 +981,13 @@ const MainLayout = ({ children }) => {
                           percent={Math.abs(monthlyComparison.percentageChange)}
                         />
                       )}
+
+                      {/* Comisión de las vendedoras (todos la ven; el % solo lo cambia el admin) */}
+                      <SalesCommissionRow
+                        monthlySales={monthlySales}
+                        storeLabel={activeStore?.short_name || storeName}
+                        canEdit={user?.role === 'admin' && !user?.readOnly}
+                      />
 
                       {/* Inventario Total - Solo Admin */}
                       {canAccess(['admin']) && (

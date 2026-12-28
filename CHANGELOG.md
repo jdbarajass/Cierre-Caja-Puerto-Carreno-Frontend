@@ -2,6 +2,10 @@
 
 ---
 
+## [2026-12-28] Comisión Carreño / Comisión Primavera en la tarjeta Venta del mes
+
+- `layout/SalesCommissionRow.jsx` (en `MainLayout`, tarjeta "Venta del mes", la ven todos): venta del mes × % de la tienda. Antes del tope (Carreño $120.000.000, Primavera $85.000.000) sale en gris con "Si pasan $… · faltan $…"; al pasarlo, en verde "Ganada". El admin (no el de solo lectura) cambia el % con el lápiz y se recalcula de una vez (`getSalesCommission` / `saveSalesCommissionPct` en `financeService.js`). Verificado en local con el backend simulado: Carreño $108.008.970 × 0,07 % = $75.606; Primavera $59.399.058 × 0,07 % = $41.579.
+
 ## [2026-12-28] Aviso de día sin cierre con "Hacer el cierre" o "Ese día no se abrió"
 
 - El aviso "No se registró el cierre de caja del <día>" se quedaba para siempre en un día sin venta (25-dic). Al darle clic se abre `layout/PendingClosingsDialog.jsx`: por cada día, "Hacer el cierre" (lleva a la pantalla principal con `?date=<día>&consultar=1` y la consulta a Alegra de ese día se hace sola) y, solo para el admin (no el de solo lectura), "Ese día no se abrió" con confirmación (`markStoreClosedDay` en `api.js`). La vendedora con un solo día pendiente va directo al cierre, como antes.
