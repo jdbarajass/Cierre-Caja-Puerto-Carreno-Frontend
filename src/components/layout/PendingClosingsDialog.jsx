@@ -10,11 +10,18 @@ import { markStoreClosedDay } from '../../services/api';
 import { formatDateStringToColombiaDate } from '../../utils/dateUtils';
 import useDialog from '../../hooks/useDialog';
 
-const PendingClosingsDialog = ({ open, dates, canMarkClosed, onClose, onDoClosing, onMarked }) => {
-  const ref = useDialog(open, onClose);
+const PendingClosingsDialog = ({ open, dates, canMarkClosed, onClose: onCloseProp, onDoClosing, onMarked }) => {
   const [confirming, setConfirming] = useState(null);   // fecha que pide confirmación
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // Al cerrar se olvida una confirmación a medias: al volver a abrir empieza limpia
+  const onClose = () => {
+    if (busy) return;
+    setConfirming(null);
+    setError(null);
+    onCloseProp();
+  };
+  const ref = useDialog(open, onClose);
 
   if (!open) return null;
 
@@ -62,7 +69,7 @@ const PendingClosingsDialog = ({ open, dates, canMarkClosed, onClose, onDoClosin
           <ul className="px-5 pb-4 space-y-2">
             {dates.map(date => (
               <li key={date} className="rounded-xl border border-gray-200 p-3">
-                <p className="text-sm font-semibold text-gray-900 capitalize">{formatDateStringToColombiaDate(date)}</p>
+                <p className="text-sm font-semibold text-gray-900">{formatDateStringToColombiaDate(date)}</p>
                 {confirming === date ? (
                   <div className="mt-2 space-y-2">
                     <p className="text-sm text-gray-700">
