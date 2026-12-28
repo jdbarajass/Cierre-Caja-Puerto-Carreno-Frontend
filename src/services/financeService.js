@@ -43,6 +43,6 @@ export const loadIncentivesTemplate = () => call('loadIncentivesTemplate', '/api
 export const payIncentive = (payload) => call('payIncentive', '/api/incentives/pay', json('POST', payload));
 
 // Comisión por venta del mes (tarjeta "Venta del mes" de Cierre de Caja):
-// todos la leen; solo el admin cambia el porcentaje.
+// todos la leen; solo el admin cambia el porcentaje y el tope ({ pct, threshold }).
 export const getSalesCommission = () => call('getSalesCommission', '/api/sales-commission');
-export const saveSalesCommissionPct = (pct) => call('saveSalesCommissionPct', '/api/sales-commission', json('PUT', { pct }));
+export const saveSalesCommission = (payload) => call('saveSalesCommission', '/api/sales-commission', json('PUT', payload));

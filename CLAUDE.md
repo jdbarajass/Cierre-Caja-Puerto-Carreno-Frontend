@@ -25,6 +25,10 @@ Frontend del sistema de cierre de caja KOAJ (Puerto Carreño). Ver `README.md` p
 
 - `layout/PendingClosingsDialog.jsx` (desde el aviso de `MainLayout`): "Hacer el cierre" navega a `/dashboard?date=<día>&consultar=1` y `Dashboard.jsx` hace la consulta a Alegra sola; "Ese día no se abrió" solo para el admin (no el de solo lectura). Cuentas → Resumen muestra `sync-status.orphaned` (cierre sincronizado sin movimientos) con su botón para volver a pasarlo.
 
+## Comisión de las vendedoras (tarjeta Venta del mes)
+
+- `layout/SalesCommissionRow.jsx` en `MainLayout`: "Comisión <tienda>" = venta del mes × % si la venta SUPERA el tope; antes en gris con lo que falta. La ven todos; el lápiz (% y tope) solo para el admin que no es de solo lectura. Configuración en el backend (`/api/sales-commission`).
+
 ## Fechas
 
 - La fecha de hoy siempre con `getColombiaTodayString()` / `getColombiaDate()` (`src/utils/dateUtils.js`), nunca `new Date().toISOString()` (es UTC: después de las 7 pm de Colombia da mañana). Formularios con fecha por defecto: el objeto vacío como función, para que la fecha se calcule al abrirlo.
