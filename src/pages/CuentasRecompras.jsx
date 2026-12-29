@@ -597,27 +597,44 @@ const CuentasRecompras = ({ onEntriesChanged } = {}) => {
                       // fee_4mil/total_a_descontar ya vienen resueltos del backend
                       // (respetan fee_override si el envío lo tiene sobrescrito)
                       const fee   = row.fee_4mil;
+                      // Las observaciones del envío van en una segunda fila, justo debajo
+                      // de los medios de pago; las demás celdas ocupan las dos filas.
+                      const obs = (row.notes || '').trim();
+                      const span = obs ? 2 : undefined;
+                      const stripe = idx % 2 === 0 ? 'bg-white' : 'bg-sky-50';
                       return (
-                        <tr key={row.id} className={`hover:bg-indigo-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-sky-50'}`}>
-                          <td className="px-3 py-2.5 font-medium text-gray-800 whitespace-nowrap">{row.descripcion || 'Recompra Jhonatan'}</td>
-                          <td className="px-3 py-2.5 text-gray-700 whitespace-nowrap">{row.date}</td>
+                        <React.Fragment key={row.id}>
+                        <tr className={`${obs ? '' : 'hover:bg-indigo-50'} transition-colors ${stripe}`}>
+                          <td rowSpan={span} className="px-3 py-2.5 font-medium text-gray-800 whitespace-nowrap">{row.descripcion || 'Recompra Jhonatan'}</td>
+                          <td rowSpan={span} className="px-3 py-2.5 text-gray-700 whitespace-nowrap">{row.date}</td>
                           {PAYMENT_COLS.map(({ key }) => (
-                            <td key={key} className="px-3 py-2.5 text-right text-gray-700 whitespace-nowrap">{fmt(row[key])}</td>
+                            <td key={key} className={`px-3 ${obs ? 'pt-2.5 pb-0.5' : 'py-2.5'} text-right text-gray-700 whitespace-nowrap`}>{fmt(row[key])}</td>
                           ))}
-                          <td className="px-3 py-2.5 text-right font-semibold text-violet-700 bg-violet-50 whitespace-nowrap">{fmt(row.sobrante_mes_anterior)}</td>
-                          <td className="px-3 py-2.5 text-right font-bold text-indigo-800 bg-indigo-50 whitespace-nowrap">{fmtForce(total)}</td>
-                          <td className="px-3 py-2.5 text-center text-gray-600 text-xs bg-orange-50 whitespace-nowrap">{row.fecha_compra || '—'}</td>
-                          <td className="px-3 py-2.5 text-right text-orange-700 bg-orange-50 whitespace-nowrap">
+                          <td rowSpan={span} className="px-3 py-2.5 text-right font-semibold text-violet-700 bg-violet-50 whitespace-nowrap">{fmt(row.sobrante_mes_anterior)}</td>
+                          <td rowSpan={span} className="px-3 py-2.5 text-right font-bold text-indigo-800 bg-indigo-50 whitespace-nowrap">{fmtForce(total)}</td>
+                          <td rowSpan={span} className="px-3 py-2.5 text-center text-gray-600 text-xs bg-orange-50 whitespace-nowrap">{row.fecha_compra || '—'}</td>
+                          <td rowSpan={span} className="px-3 py-2.5 text-right text-orange-700 bg-orange-50 whitespace-nowrap">
                             {row.total_enviado > 0 ? fmtForce(fee) : '—'}{row.fee_override != null && <span title="Comisión editada a mano" className="ml-1 text-orange-400">✎</span>}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-semibold text-green-700 bg-orange-50 whitespace-nowrap">{row.total_enviado > 0 ? fmtForce(row.total_a_descontar) : '—'}</td>
-                          <td className="px-2 py-2.5">
+                          <td rowSpan={span} className="px-3 py-2.5 text-right font-semibold text-green-700 bg-orange-50 whitespace-nowrap">{row.total_enviado > 0 ? fmtForce(row.total_a_descontar) : '—'}</td>
+                          <td rowSpan={span} className="px-2 py-2.5">
                             <div className="flex items-center gap-1.5 justify-end">
                               <button aria-label="Editar" onClick={() => handleEditEntry(row)} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
                               <button aria-label="Eliminar" onClick={() => handleDeleteEntry(row.id)} className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           </td>
                         </tr>
+                        {obs && (
+                          <tr className={`!border-t-0 ${stripe}`}>
+                            <td colSpan={PAYMENT_COLS.length} className="px-3 pt-0 pb-2">
+                              {/* w-0 min-w-full: el texto se parte en renglones sin ensanchar la tabla */}
+                              <div className="w-0 min-w-full whitespace-pre-line break-words text-xs text-gray-600">
+                                <span className="font-semibold text-gray-700">Obs.:</span> {obs}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                        </React.Fragment>
                       );
                     })}
                   </tbody>

@@ -14,6 +14,7 @@ import { PendingArrivalsDialog, ArrivedDialog } from '../components/accounts/Pen
 import CardAccountPanel from '../components/accounts/CardAccountPanel';
 import InterStoreDebtCard from '../components/accounts/InterStoreDebtCard';
 import LoansCards from '../components/accounts/LoansCards';
+import QrSurplusSwitch from '../components/accounts/QrSurplusSwitch';
 import { getColombiaDate, formatColombiaDateTime } from '../utils/dateUtils';
 import CuentasRecompras from './CuentasRecompras';
 import CuentasGastos from './CuentasGastos';
@@ -915,6 +916,7 @@ const CuentasLayout = () => {
                   {a.payment_key === 'cash' && (
                     <p className="text-xs text-gray-500 mt-1">Está en el local, aún no se ha enviado</p>
                   )}
+                  {a.payment_key === 'qr' && canCorrect() && <QrSurplusSwitch />}
                   <AccountNote account={a} onSave={handleNoteChange} />
                 </div>
               );

@@ -29,6 +29,11 @@ Frontend del sistema de cierre de caja KOAJ (Puerto Carreño). Ver `README.md` p
 
 - `layout/SalesCommissionRow.jsx` en `MainLayout`: "Comisión <tienda>" = venta del mes × % si la venta SUPERA el tope; antes en gris con lo que falta. La ven todos; el lápiz (% y tope) solo para el admin que no es de solo lectura. Configuración en el backend (`/api/sales-commission`).
 
+## Excedentes de QR de Carreño (interruptor)
+
+- `accounts/QrSurplusSwitch.jsx` en la tarjeta QR de Cuentas → Resumen (solo admin, solo Carreño). La regla la aplica el backend al enviar el cierre; `utils/qrSurplus.js` solo hace que el formulario muestre el mismo total.
+- Probar en local: `services/api.js` ignora `VITE_API_URL` y, si no hay backend en `localhost:5000`, usa **producción**. Levantar el backend local en el puerto 5000 antes de abrir la página.
+
 ## Fechas
 
 - La fecha de hoy siempre con `getColombiaTodayString()` / `getColombiaDate()` (`src/utils/dateUtils.js`), nunca `new Date().toISOString()` (es UTC: después de las 7 pm de Colombia da mañana). Formularios con fecha por defecto: el objeto vacío como función, para que la fecha se calcule al abrirlo.

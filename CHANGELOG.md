@@ -2,6 +2,12 @@
 
 ---
 
+## [2026-12-29] Interruptor de excedentes QR (Carreño) y observaciones en Recompras
+
+- Cuentas → Resumen, tarjeta QR BANCOLOMBIA: "Sumar excedentes QR del cierre" (`accounts/QrSurplusSwitch.jsx`), solo Carreño y solo el admin que no es de solo lectura; empieza desactivado. En el cierre (`Dashboard.jsx`, `utils/qrSurplus.js`) el excedente de QR se puede anotar, sale como "no suma" y no entra al total. Igual en Corrección de cierres.
+- Cuentas Recompras → "Dinero enviado al socio": las observaciones de cada envío salen debajo de los medios de pago ("Obs.: …"), sin ensanchar la tabla. Solo pantalla.
+- 22/22 `npm test`; visto en el navegador con un backend local (SQLite, Alegra simulado).
+
 ## [2026-12-28] Comisión Carreño / Comisión Primavera en la tarjeta Venta del mes
 
 - `layout/SalesCommissionRow.jsx` (en `MainLayout`, tarjeta "Venta del mes", la ven todos): venta del mes × % de la tienda. Antes del tope (Carreño $120.000.000, Primavera $85.000.000) sale en gris con "Si pasan $… · faltan $…"; al pasarlo, en verde "Ganada". El admin (no el de solo lectura) cambia con el lápiz el % y el tope ("Si la venta del mes supera", con miles en vivo) y se recalcula de una vez (`getSalesCommission` / `saveSalesCommission` en `financeService.js`). Verificado también: tope 100 M y 0,5 % → $540.045 en verde "Ganada"; tope vacío no se guarda. Verificado en local con el backend simulado: Carreño $108.008.970 × 0,07 % = $75.606; Primavera $59.399.058 × 0,07 % = $41.579.

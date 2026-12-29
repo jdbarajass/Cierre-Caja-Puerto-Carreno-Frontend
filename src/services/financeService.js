@@ -46,3 +46,8 @@ export const payIncentive = (payload) => call('payIncentive', '/api/incentives/p
 // todos la leen; solo el admin cambia el porcentaje y el tope ({ pct, threshold }).
 export const getSalesCommission = () => call('getSalesCommission', '/api/sales-commission');
 export const saveSalesCommission = (payload) => call('saveSalesCommission', '/api/sales-commission', json('PUT', payload));
+
+// ¿Los excedentes de QR suman en el cierre? (solo Carreño): todos lo leen; solo
+// el admin lo cambia. { available, counts }
+export const getQrSurplus = () => call('getQrSurplus', '/api/qr-surplus');
+export const saveQrSurplus = (counts) => call('saveQrSurplus', '/api/qr-surplus', json('PUT', { counts }));

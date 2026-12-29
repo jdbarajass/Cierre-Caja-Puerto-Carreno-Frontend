@@ -16,12 +16,14 @@ const MEDIOS = [['efectivo', 'Efectivo'], ['qr', 'QR / Bancolombia'], ['nequi', 
 const num = (s) => Number(s || 0);
 const inputCls = 'w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm text-right';
 
-const CorrectionForm = ({ item, onDone }) => {
+const CorrectionForm = ({ item, qrCounts, onDone }) => {
   const a = item.alegra;
   const cur = item.current;
   // Empieza con lo de Alegra (venta) y los excedentes que envió la vendedora
   const [venta, setVenta] = useState(() => Object.fromEntries(MEDIOS.map(([k]) => [k, String(Math.round(a[k] || 0))])));
-  const [exc, setExc] = useState(() => Object.fromEntries(MEDIOS.map(([k]) => [k, String(Math.round(cur.excedentes[k] || 0))])));
+  // (en QR también el que se guardó sin sumar, con el interruptor de Carreño apagado)
+  const [exc, setExc] = useState(() => Object.fromEntries(MEDIOS.map(([k]) => [k,
+    String(Math.round((cur.excedentes[k] || 0) + (k === 'qr' ? cur.excedente_qr_no_sumado || 0 : 0)))])));
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -81,7 +83,8 @@ const CorrectionForm = ({ item, onDone }) => {
                   <td className="text-right px-2 py-1.5 whitespace-nowrap">{fmt(a[k])}</td>
                   <td className="text-right px-2 py-1.5 whitespace-nowrap text-gray-500">{fmt(k === 'efectivo' ? cur.efectivo_consignar : cur[k])}{k === 'efectivo' && <span className="block text-[10px]">a consignar</span>}</td>
                   <td className="px-2 py-1.5"><LiveMoneyInput value={venta[k]} onChange={v => setVenta(s => ({ ...s, [k]: v }))} className={inputCls} /></td>
-                  <td className="px-2 py-1.5"><LiveMoneyInput value={exc[k]} onChange={v => setExc(s => ({ ...s, [k]: v }))} className={inputCls} /></td>
+                  <td className="px-2 py-1.5"><LiveMoneyInput value={exc[k]} onChange={v => setExc(s => ({ ...s, [k]: v }))} className={inputCls} />
+                    {k === 'qr' && !qrCounts && <span className="block mt-0.5 text-right text-[11px] text-amber-800">No suma: desactivado en la tarjeta QR de Resumen</span>}</td>
                 </tr>
               ))}
               {a.otros > 0 && (
@@ -168,7 +171,7 @@ const CuentasCorrecciones = ({ onEntriesChanged }) => {
         <>
           {data.pending.length === 0
             ? <p className="text-sm text-gray-600 rounded-lg border border-gray-200 bg-white px-4 py-3">No hay cierres pendientes de corregir.</p>
-            : data.pending.map(item => <CorrectionForm key={item.date} item={item} onDone={done} />)}
+            : data.pending.map(item => <CorrectionForm key={item.date} item={item} qrCounts={data.qr_surplus_counts !== false} onDone={done} />)}
 
           {data.corrected.length > 0 && (
             <section className="rounded-xl border border-gray-200 bg-white">

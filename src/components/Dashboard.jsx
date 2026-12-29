@@ -14,6 +14,8 @@ import VoidedInvoicesModal from './common/VoidedInvoicesModal';
 import GastosDetalleDialog from './common/GastosDetalleDialog';
 import TransferSplitPrompt from './common/TransferSplitPrompt';
 import { compareTransfers, applyAlegraSplit } from '../utils/transferSplit';
+import { getQrSurplus } from '../services/financeService';
+import { isUncountedQr, sumExcedentes, uncountedQrTotal } from '../utils/qrSurplus';
 import { saveDraft, loadDraft, clearDraft } from '../utils/cashClosingDraft';
 import { storeDisplayName } from '../utils/activeStore';
 import { usePublishSceneData } from '../experience/store';
@@ -230,6 +232,16 @@ const Dashboard = () => {
     '2000': '', '5000': '', '10000': '', '20000': '', '50000': '', '100000': ''
   });
 
+  // Carreño: el admin decide en Cuentas → Resumen si el excedente de QR suma.
+  // Si no se puede leer, el formulario suma como siempre; el backend decide.
+  const [qrSurplusCounts, setQrSurplusCounts] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    getQrSurplus()
+      .then((data) => { if (alive) setQrSurplusCounts(data.qr_surplus.counts); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const [excedentes, setExcedentes] = useState([
     { id: 1, tipo: 'efectivo', subtipo: '', valor: '' }
   ]);
@@ -354,7 +366,8 @@ const Dashboard = () => {
   const totalCoins = calculateTotal(coins);
   const totalBills = calculateTotal(bills);
   const totalGeneral = totalCoins + totalBills;
-  const totalExcedentes = excedentes.reduce((sum, exc) => sum + (parseInt(exc.valor) || 0), 0);
+  const totalExcedentes = sumExcedentes(excedentes, qrSurplusCounts);
+  const excedenteQrSinSumar = uncountedQrTotal(excedentes, qrSurplusCounts);
 
   // Calcular totales de métodos de pago
   const totalTransferencias = (parseInt(metodosPago.nequi_luz_helena) || 0) +
@@ -581,21 +594,14 @@ const Dashboard = () => {
     }
 
     // Preparar datos para el modal de confirmación
-    const excedentesArray = excedentes
-      .filter(exc => (parseInt(exc.valor) || 0) > 0)
-      .map(exc => ({
-        tipo: exc.tipo,
-        subtipo: exc.tipo === 'qr_transferencias' ? exc.subtipo : null,
-        valor: parseInt(exc.valor) || 0
-      }));
-
     const confirmationData = {
       fecha: closingDate,
       totalMonedas: totalCoins,
       totalBilletes: totalBills,
       totalGeneral: totalGeneral,
       totalExcedentes: totalExcedentes,
-      hasExcedentes: excedentesArray.length > 0,
+      excedenteQrSinSumar: excedenteQrSinSumar,
+      hasExcedentes: totalExcedentes > 0,
       hasGastos: parseInt(adjustments.gastos_operativos) > 0,
       hasPrestamos: parseInt(adjustments.prestamos) > 0
     };
@@ -1577,6 +1583,9 @@ const Dashboard = () => {
                           )}
                         </div>
                       </div>
+                      {isUncountedQr(excedente, qrSurplusCounts) && (
+                        <p className="mt-1.5 text-xs text-gray-600">El excedente de QR queda anotado, pero no suma en el cierre.</p>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1960,6 +1969,13 @@ const Dashboard = () => {
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-gray-600">Excedentes:</span>
                     <span className="font-semibold text-purple-600">{formatCurrency(confirmData.totalExcedentes)}</span>
+                  </div>
+                )}
+
+                {confirmData.excedenteQrSinSumar > 0 && (
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-gray-600">Excedente QR (no suma):</span>
+                    <span className="font-semibold text-gray-500">{formatCurrency(confirmData.excedenteQrSinSumar)}</span>
                   </div>
                 )}
 
@@ -2612,7 +2628,7 @@ const Dashboard = () => {
                         <div className="space-y-1">
                           {results.excedentes_detalle.map((exc, idx) => (
                             <div key={idx} className="text-xs text-gray-600 italic">
-                              • {exc.tipo}{exc.subtipo && ` (${exc.subtipo})`}: {formatCurrency(exc.valor)}
+                              • {exc.tipo}{exc.subtipo && ` (${exc.subtipo})`}: {formatCurrency(exc.valor)}{exc.no_suma && ' (no suma)'}
                             </div>
                           ))}
                         </div>
@@ -2873,7 +2889,7 @@ const Dashboard = () => {
                               className="flex items-center text-xs bg-white rounded-lg px-2 py-1.5 border border-gray-200"
                             >
                               <span className="text-gray-600 whitespace-nowrap">
-                                {exc.tipo} {exc.subtipo && `(${exc.subtipo})`}:
+                                {exc.tipo} {exc.subtipo && `(${exc.subtipo})`}{exc.no_suma && ' · no suma'}:
                               </span>
                               <span className="flex-1 mx-2 border-b-2 border-dotted border-gray-300 min-w-[20px]"></span>
                               <span className="font-semibold text-gray-900 whitespace-nowrap bg-yellow-50 px-2 py-0.5 rounded">
