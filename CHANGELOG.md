@@ -2,6 +2,10 @@
 
 ---
 
+## [2026-12-30] Corrección de cierres: sin "El total cuadra" cuando faltan las ventas de Alegra
+
+- Si las ventas de Alegra de ese día no están cargadas, ya no sale "✓ El total cuadra con Alegra" ($0 contra $0): queda solo el aviso amarillo (`CuentasCorrecciones.jsx`). El botón de guardar ya estaba bloqueado en ese caso.
+
 ## [2026-12-29] Interruptor de excedentes QR (Carreño) y observaciones en Recompras
 
 - Cuentas → Resumen, tarjeta QR BANCOLOMBIA: "Sumar excedentes QR del cierre" (`accounts/QrSurplusSwitch.jsx`), solo Carreño y solo el admin que no es de solo lectura; empieza desactivado. En el cierre (`Dashboard.jsx`, `utils/qrSurplus.js`) el excedente de QR se puede anotar, sale como "no suma" y no entra al total. Igual en Corrección de cierres.

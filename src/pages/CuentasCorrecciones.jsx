@@ -101,11 +101,14 @@ const CorrectionForm = ({ item, qrCounts, onDone }) => {
             </tbody>
           </table>
         </div>
-        <p className={`text-sm ${Math.abs(diff) > 1 ? 'text-red-700' : 'text-emerald-700'}`}>
-          {Math.abs(diff) > 1
-            ? `La venta real debe sumar lo mismo que Alegra: faltan o sobran ${fmt(diff)}.`
-            : '✓ El total cuadra con Alegra. Solo cambia el reparto por medio de pago.'}
-        </p>
+        {/* Sin las ventas de Alegra cargadas no hay con qué comparar: solo queda el aviso de arriba */}
+        {a.loaded && (
+          <p className={`text-sm ${Math.abs(diff) > 1 ? 'text-red-700' : 'text-emerald-700'}`}>
+            {Math.abs(diff) > 1
+              ? `La venta real debe sumar lo mismo que Alegra: faltan o sobran ${fmt(diff)}.`
+              : '✓ El total cuadra con Alegra. Solo cambia el reparto por medio de pago.'}
+          </p>
+        )}
         <p className="text-sm text-gray-700">
           Efectivo a consignar: <b>{fmt(consignar)}</b>
           <span className="text-xs text-gray-500"> = venta en efectivo + excedente en efectivo{item.caja_gastos ? ` − ${fmt(item.caja_gastos)} de gastos de la caja` : ''}. Si salió plata de la caja como préstamo, regístralo en Gastos.</span>
