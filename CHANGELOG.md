@@ -2,6 +2,10 @@
 
 ---
 
+## [2026-12-30] Corrección de cierres: Addi aparte del datáfono
+
+- "Datáfono / Addi" son ahora dos filas (`CuentasCorrecciones.jsx`), con lo que dijo Addi ese día como guía. Antes una venta de Addi corregida ahí quedaba como datáfono débito. Con el backend anterior queda la fila de siempre.
+
 ## [2026-12-30] Aviso cuando una venta de Addi queda en otra cuenta en Alegra
 
 - Al confirmar el cierre se pregunta "¿Cuánto se vendió ese día según Addi?" (`common/AddiQuestion.jsx`, `utils/addiCheck.js`), solo en tiendas que usan Addi. Si no coincide con Alegra muestra la diferencia y la factura que da ese valor (ej. "KPC5766, quedó en QR"), y ofrece pasarla a Addi en el cierre. No impide hacer el cierre; "No puedo revisarlo ahora" lo deja pendiente.

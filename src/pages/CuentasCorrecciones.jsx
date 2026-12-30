@@ -13,14 +13,20 @@ import { formatDateStringToColombiaDate } from '../utils/dateUtils';
 const fmt = (v) => (v == null ? '—'
   : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 }).format(Math.round(v)));
 const MEDIOS = [['efectivo', 'Efectivo'], ['qr', 'QR / Bancolombia'], ['nequi', 'Nequi'], ['daviplata', 'Daviplata'], ['datafono', 'Datáfono / Addi']];
+// Addi aparte del datáfono: su plata llega a los 30 días y con otro descuento
+const SPLIT_MEDIOS = [...MEDIOS.slice(0, 4), ['datafono', 'Datáfono'], ['addi', 'Addi']];
 const num = (s) => Number(s || 0);
 const inputCls = 'w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm text-right';
 
 const CorrectionForm = ({ item, qrCounts, onDone }) => {
-  const a = item.alegra;
+  // El backend manda Addi dentro de `datafono` y también aparte; uno viejo no lo
+  // separa y queda la fila de siempre (los dos juntos)
+  const split = item.alegra.addi != null;
+  const medios = split ? SPLIT_MEDIOS : MEDIOS;
+  const a = split ? { ...item.alegra, datafono: item.alegra.datafono - item.alegra.addi } : item.alegra;
   const cur = item.current;
   // Empieza con lo de Alegra (venta) y los excedentes que envió la vendedora
-  const [venta, setVenta] = useState(() => Object.fromEntries(MEDIOS.map(([k]) => [k, String(Math.round(a[k] || 0))])));
+  const [venta, setVenta] = useState(() => Object.fromEntries(medios.map(([k]) => [k, String(Math.round(a[k] || 0))])));
   // (en QR también el que se guardó sin sumar, con el interruptor de Carreño apagado)
   const [exc, setExc] = useState(() => Object.fromEntries(MEDIOS.map(([k]) => [k,
     String(Math.round((cur.excedentes[k] || 0) + (k === 'qr' ? cur.excedente_qr_no_sumado || 0 : 0)))])));
@@ -28,20 +34,21 @@ const CorrectionForm = ({ item, qrCounts, onDone }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const total = MEDIOS.reduce((s, [k]) => s + num(venta[k]), 0) + (a.otros || 0);
+  const total = medios.reduce((s, [k]) => s + num(venta[k]), 0) + (a.otros || 0);
   const diff = total - a.total;
   const consignar = num(venta.efectivo) + num(exc.efectivo) - item.caja_gastos;
   const ok = a.loaded && Math.abs(diff) <= 1 && note.trim().length >= 5 && consignar >= 0;
 
   const save = async () => {
-    const changes = MEDIOS.filter(([k]) => num(venta[k]) !== Math.round(a[k] || 0))
+    const changes = medios.filter(([k]) => num(venta[k]) !== Math.round(a[k] || 0))
       .map(([k, label]) => `${label}: ${fmt(a[k])} → ${fmt(num(venta[k]))}`).join('\n');
     if (!window.confirm(`¿Corregir el cierre del ${formatDateStringToColombiaDate(item.date)} y pasarlo a Cuentas?\n\n${changes || 'Sin cambios de medio frente a Alegra.'}\n\nEfectivo a consignar: ${fmt(consignar)}`)) return;
     setBusy(true);
     setError('');
     try {
       await correctClosing(item.date, {
-        ...Object.fromEntries(MEDIOS.map(([k]) => [k, num(venta[k])])),
+        ...Object.fromEntries(medios.map(([k]) => [k, num(venta[k])])),
+        ...(split && { datafono: num(venta.datafono) + num(venta.addi) }),   // el cierre guarda la suma
         excedentes: Object.fromEntries(MEDIOS.map(([k]) => [k, num(exc[k])])),
         note: note.trim(),
       });
@@ -77,13 +84,14 @@ const CorrectionForm = ({ item, qrCounts, onDone }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {MEDIOS.map(([k, label]) => (
+              {medios.map(([k, label]) => (
                 <tr key={k}>
                   <th scope="row" className="text-left px-2 py-1.5 font-normal text-gray-800">{label}</th>
                   <td className="text-right px-2 py-1.5 whitespace-nowrap">{fmt(a[k])}</td>
-                  <td className="text-right px-2 py-1.5 whitespace-nowrap text-gray-500">{fmt(k === 'efectivo' ? cur.efectivo_consignar : cur[k])}{k === 'efectivo' && <span className="block text-[10px]">a consignar</span>}</td>
-                  <td className="px-2 py-1.5"><LiveMoneyInput value={venta[k]} onChange={v => setVenta(s => ({ ...s, [k]: v }))} className={inputCls} /></td>
-                  <td className="px-2 py-1.5"><LiveMoneyInput value={exc[k]} onChange={v => setExc(s => ({ ...s, [k]: v }))} className={inputCls} />
+                  <td className="text-right px-2 py-1.5 whitespace-nowrap text-gray-500">{k === 'addi' ? '' : fmt(k === 'efectivo' ? cur.efectivo_consignar : cur[k])}{k === 'efectivo' && <span className="block text-[10px]">a consignar</span>}{split && k === 'datafono' && <span className="block text-[10px]">con Addi</span>}</td>
+                  <td className="px-2 py-1.5"><LiveMoneyInput value={venta[k]} onChange={v => setVenta(s => ({ ...s, [k]: v }))} className={inputCls} />
+                    {k === 'addi' && item.addi_reportado != null && <span className="block mt-0.5 text-right text-[11px] text-gray-600">Según Addi: {fmt(item.addi_reportado)}</span>}</td>
+                  <td className="px-2 py-1.5">{k !== 'addi' && <LiveMoneyInput value={exc[k]} onChange={v => setExc(s => ({ ...s, [k]: v }))} className={inputCls} />}
                     {k === 'qr' && !qrCounts && <span className="block mt-0.5 text-right text-[11px] text-amber-800">No suma: desactivado en la tarjeta QR de Resumen</span>}</td>
                 </tr>
               ))}
