@@ -13,7 +13,9 @@ import VoidedInvoicesAlert from './common/VoidedInvoicesAlert';
 import VoidedInvoicesModal from './common/VoidedInvoicesModal';
 import GastosDetalleDialog from './common/GastosDetalleDialog';
 import TransferSplitPrompt from './common/TransferSplitPrompt';
+import AddiQuestion from './common/AddiQuestion';
 import { compareTransfers, applyAlegraSplit } from '../utils/transferSplit';
+import { checkAddi, detailWithAddi } from '../utils/addiCheck';
 import { getQrSurplus } from '../services/financeService';
 import { isUncountedQr, sumExcedentes, uncountedQrTotal } from '../utils/qrSurplus';
 import { saveDraft, loadDraft, clearDraft } from '../utils/cashClosingDraft';
@@ -86,10 +88,14 @@ const MethodTotal = ({ label, value, tone }) => (
   </div>
 );
 
-// Aviso (no bloquea): lo registrado por cuenta no coincide con los recibos de Alegra
-const TransferAccountsNotice = ({ data }) => (
+// Aviso (no bloquea): lo registrado por cuenta no coincide con los recibos de Alegra.
+// `addiFixed`: la diferencia es la venta de Addi que ya quedó bien en el cierre; no
+// se sugiere cambiar lo registrado (sería copiar otra vez el error de Alegra).
+const TransferAccountsNotice = ({ data, addiFixed = false }) => (
   <div role="alert" className="mb-3 rounded-lg border border-yellow-300 bg-yellow-50 p-3">
-    <h4 className="text-sm font-semibold text-yellow-900">Revisa a qué cuenta entró cada transferencia</h4>
+    <h4 className="text-sm font-semibold text-yellow-900">
+      {addiFixed ? 'La venta de Addi quedó bien en el cierre' : 'Revisa a qué cuenta entró cada transferencia'}
+    </h4>
     <table className="mt-2 w-full text-xs text-gray-900">
       <thead>
         <tr className="text-gray-600">
@@ -114,7 +120,9 @@ const TransferAccountsNotice = ({ data }) => (
       </p>
     )}
     <p className="mt-2 text-xs text-gray-700">
-      Si lo registrado está mal, corrígelo y envía el cierre otra vez antes de que pase a Cuentas. Si el error está en Alegra, avísale al administrador.
+      {addiFixed
+        ? 'No cambies el cierre: falta corregir el medio de pago en Alegra. Si no puedes, el aviso le queda al administrador.'
+        : 'Si lo registrado está mal, corrígelo y envía el cierre otra vez antes de que pase a Cuentas. Si el error está en Alegra, avísale al administrador.'}
     </p>
   </div>
 );
@@ -273,13 +281,25 @@ const Dashboard = () => {
   const [splitKeptConfirm, setSplitKeptConfirm] = useState(null);
   const [splitApplied, setSplitApplied] = useState(false);
   const [checkingAlegra, setCheckingAlegra] = useState(false);
-  const transferComparison = useMemo(
-    () => compareTransfers(preconsultaData?.totales?.transferencia?.detalle, metodosPago),
-    [preconsultaData, metodosPago]
+  // Venta según Addi, preguntada al confirmar (utils/addiCheck.js). Si en Alegra
+  // una venta de Addi está en otra cuenta, el reparto se compara con ella ya en Addi.
+  const [addiAnswer, setAddiAnswer] = useState(null); // null | { reported } | { skipped }
+  const askAddi = Boolean(preconsultaData?.revisar_addi);
+  const addiCheck = useMemo(
+    () => (askAddi && addiAnswer?.reported != null ? checkAddi(preconsultaData.pagos_facturas, addiAnswer.reported) : null),
+    [askAddi, preconsultaData, addiAnswer]
   );
+  const addiFrom = addiCheck?.from?.label;
+  const transferComparison = useMemo(
+    () => compareTransfers(detailWithAddi(preconsultaData?.totales?.transferencia?.detalle, addiCheck), metodosPago),
+    [preconsultaData, metodosPago, addiCheck]
+  );
+  // Lo registrado ya tiene en Addi la venta que Alegra tiene en otra cuenta
+  const addiFixed = Boolean(addiFrom && transferComparison && !transferComparison.mismatch);
   const askSplit = Boolean(transferComparison?.mismatch && transferComparison.totalMatches);
   const askSplitInForm = askSplit && splitKeptForm !== transferComparison.signature;
-  const askSplitInConfirm = askSplit && splitKeptConfirm !== transferComparison.signature;
+  // En la confirmación primero se responde lo de Addi: puede cambiar el reparto
+  const askSplitInConfirm = askSplit && (!askAddi || Boolean(addiAnswer)) && splitKeptConfirm !== transferComparison.signature;
   const handleApplySplit = () => {
     setMetodosPago(prev => applyAlegraSplit(prev, transferComparison));
     setSplitApplied(true);
@@ -481,6 +501,7 @@ const Dashboard = () => {
     setExcelError(null);
     setSplitKeptForm(null);
     setSplitApplied(false);
+    setAddiAnswer(null);
   };
 
   // Sube el Excel del cierre y llena el formulario con lo que trae. No envía
@@ -668,6 +689,11 @@ const Dashboard = () => {
         }
       };
 
+      if (askAddi && addiAnswer) {
+        if (addiAnswer.skipped) payload.addi_sin_revisar = true;
+        else payload.addi_reportado = addiAnswer.reported;
+      }
+
       // Agregar desfases si están registrados
       if (adjustments.desfase_tipo && adjustments.desfase_valor && adjustments.desfase_nota) {
         payload.desfases = [{
@@ -784,6 +810,7 @@ const Dashboard = () => {
     });
     setSplitKeptForm(null);
     setSplitApplied(false);
+    setAddiAnswer(null);
     setResults(null);
     setError(null);
     setShowSuccessModal(false);
@@ -1285,6 +1312,7 @@ const Dashboard = () => {
                     <div className="mt-2">
                       <TransferSplitPrompt
                         comparison={transferComparison}
+                        addiFrom={addiFrom}
                         formatCurrency={formatCurrency}
                         onApply={handleApplySplit}
                         onKeep={() => setSplitKeptForm(transferComparison.signature)}
@@ -1435,6 +1463,7 @@ const Dashboard = () => {
                     <div className="mt-3">
                       <TransferSplitPrompt
                         comparison={transferComparison}
+                        addiFrom={addiFrom}
                         formatCurrency={formatCurrency}
                         onApply={handleApplySplit}
                         onKeep={() => setSplitKeptForm(transferComparison.signature)}
@@ -1443,7 +1472,7 @@ const Dashboard = () => {
                   )}
                   {splitApplied && transferComparison && !transferComparison.mismatch && (
                     <p role="status" className="mt-3 text-sm text-emerald-800 bg-emerald-50 rounded-lg px-3 py-2">
-                      Transferencias separadas como dice Alegra.
+                      {addiFrom ? 'La venta de Addi quedó en Addi.' : 'Transferencias separadas como dice Alegra.'}
                     </p>
                   )}
                 </fieldset>
@@ -1857,11 +1886,11 @@ const Dashboard = () => {
                 <h3 id="dlg-exito" className="text-2xl font-bold text-gray-900 mb-2 leading-tight">¡Cierre Exitoso!</h3>
                 <p className="text-gray-600 mb-6">
                   {results?.validation?.transferencias_por_cuenta?.avisar
-                    ? 'Los totales coinciden con Alegra, pero hay transferencias en una cuenta distinta.'
+                    ? (addiFixed ? 'Los totales coinciden con Alegra.' : 'Los totales coinciden con Alegra, pero hay transferencias en una cuenta distinta.')
                     : 'Los montos registrados coinciden con los datos de Alegra. El cierre se ha realizado correctamente.'}
                 </p>
                 {results?.validation?.transferencias_por_cuenta?.avisar && (
-                  <TransferAccountsNotice data={results.validation.transferencias_por_cuenta} />
+                  <TransferAccountsNotice data={results.validation.transferencias_por_cuenta} addiFixed={addiFixed} />
                 )}
                 <button
                   onClick={() => setShowSuccessModal(false)}
@@ -2002,10 +2031,22 @@ const Dashboard = () => {
                 )}
               </div>
 
+              {askAddi && (
+                <AddiQuestion
+                  answer={addiAnswer}
+                  check={addiCheck}
+                  formatCurrency={formatCurrency}
+                  onAnswer={setAddiAnswer}
+                  onRefresh={refreshPreconsulta}
+                  refreshing={checkingAlegra}
+                />
+              )}
+
               {askSplitInConfirm && !checkingAlegra && (
                 <div className="mb-6">
                   <TransferSplitPrompt
                     comparison={transferComparison}
+                    addiFrom={addiFrom}
                     formatCurrency={formatCurrency}
                     onApply={handleApplySplit}
                     onKeep={() => setSplitKeptConfirm(transferComparison.signature)}
@@ -2026,7 +2067,7 @@ const Dashboard = () => {
                 </button>
                 <button
                   onClick={handleConfirmSubmit}
-                  disabled={checkingAlegra || askSplitInConfirm}
+                  disabled={checkingAlegra || askSplitInConfirm || (askAddi && !addiAnswer)}
                   className="flex-1 bg-gray-900 text-white h-12 rounded-xl font-semibold hover:bg-gray-800 transition-colors disabled:opacity-50"
                 >
                   {checkingAlegra ? 'Revisando Alegra…' : 'Confirmar'}
@@ -2372,7 +2413,7 @@ const Dashboard = () => {
 
                       {/* La suma de transferencias puede cuadrar y aun así estar en la cuenta equivocada */}
                       {results.validation.transferencias_por_cuenta?.avisar && (
-                        <TransferAccountsNotice data={results.validation.transferencias_por_cuenta} />
+                        <TransferAccountsNotice data={results.validation.transferencias_por_cuenta} addiFixed={addiFixed} />
                       )}
 
                       {/* Mostrar diferencias si existen */}

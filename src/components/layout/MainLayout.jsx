@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import AlegraFailedDaysBanner from './AlegraFailedDaysBanner';
 import RemindersPopup from './RemindersPopup';
 import PendingClosingsDialog from './PendingClosingsDialog';
+import AddiChecksDialog from './AddiChecksDialog';
 import SalesCommissionRow from './SalesCommissionRow';
 import {
   Home,
@@ -95,11 +96,18 @@ const MainLayout = ({ children }) => {
   // Ventana del aviso: "Hacer el cierre" o, solo el admin, "Ese día no se abrió" (2026-12-28)
   const [pendingDialogOpen, setPendingDialogOpen] = useState(false);
 
+  // Días en que lo vendido según Addi no coincide con Alegra o quedó sin revisar (2026-12-30)
+  const [addiChecks, setAddiChecks] = useState([]);
+  const [addiDialogOpen, setAddiDialogOpen] = useState(false);
+
   const loadPendingClosingDates = async () => {
     try {
       const data = await getPendingClosingDates();
       setPendingClosingDates(data.missing_dates || []);
       setUnsuccessfulClosings(data.unsuccessful_closings || []);
+      setAddiChecks(data.addi_checks || []);
+      // Sin nada por revisar la ventana queda cerrada: no se abre sola con el próximo aviso
+      if (!data.addi_checks?.length) setAddiDialogOpen(false);
     } catch {
       // No bloquea el resto de la app si esto falla - el aviso simplemente no aparece.
     }
@@ -785,6 +793,43 @@ const MainLayout = ({ children }) => {
           setPendingClosingDates(rest);
           if (!rest.length) setPendingDialogOpen(false);
         }}
+      />
+
+      {/* AVISO FIJO: ventas de Addi que en Alegra quedaron en otra cuenta. El admin
+          de solo lectura lo ve, pero no puede resolverlo. */}
+      {addiChecks.length > 0 && (
+        <div className="bg-amber-50 border-b border-amber-200/70">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+            <button
+              onClick={() => setAddiDialogOpen(true)}
+              className="w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-left group rounded-lg"
+            >
+              <span className="flex items-start gap-3 flex-1 min-w-0">
+                <AlertTriangle className="w-[18px] h-[18px] text-amber-600 flex-shrink-0 mt-0.5" />
+                <span className="text-sm text-amber-900 font-medium">
+                  {addiChecks.length > 1
+                    ? `Hay ${addiChecks.length} días con ventas de Addi por revisar, el más antiguo del ${formatDateStringToColombiaDate(addiChecks[0].date)}.`
+                    : addiChecks[0].status === 'sin_revisar'
+                      ? `Falta revisar cuánto se vendió por Addi el ${formatDateStringToColombiaDate(addiChecks[0].date)}.`
+                      : `Las ventas de Addi del ${formatDateStringToColombiaDate(addiChecks[0].date)} no coinciden con Alegra: ${addiChecks[0].diferencia > 0 ? 'faltan' : 'sobran'} ${formatCurrency(Math.abs(addiChecks[0].diferencia))}.`}
+                </span>
+              </span>
+              <span className="self-start sm:self-auto ml-8 sm:ml-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-900 text-amber-50 text-xs font-semibold group-hover:bg-amber-950 transition-colors whitespace-nowrap">
+                Revisar
+                <ChevronRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+      <AddiChecksDialog
+        open={addiDialogOpen && addiChecks.length > 0}
+        checks={addiChecks}
+        isAdmin={canMarkClosedDay}
+        readOnly={Boolean(user?.readOnly)}
+        onClose={() => setAddiDialogOpen(false)}
+        onSaved={loadPendingClosingDates}
+        onGoToMonth={() => { setAddiDialogOpen(false); navigate('/cuentas?tab=mes'); }}
       />
 
       {/* AVISO FIJO: cierres guardados que no salieron exitosos (no pasan a Cuentas).

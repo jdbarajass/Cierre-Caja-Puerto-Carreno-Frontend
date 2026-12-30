@@ -468,6 +468,22 @@ export const markStoreClosedDay = async (date) => {
 };
 
 /**
+ * Guarda cuánto se vendió un día según Addi, después de enviado el cierre
+ * (PUT /api/cash_closing/addi-check). No toca el cierre ni los saldos.
+ */
+export const saveAddiReported = async (date, value) => {
+  const response = await authenticatedFetch('/api/cash_closing/addi-check', {
+    method: 'PUT',
+    body: JSON.stringify({ date, addi_reportado: value }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || 'No se pudo guardar el valor de Addi');
+  }
+  return data;
+};
+
+/**
  * Función para obtener comparación de ventas año sobre año
  * @param {string} date - Fecha opcional en formato YYYY-MM-DD (si no se proporciona, usa la fecha actual)
  * @returns {Promise} - Promesa con los datos de comparación

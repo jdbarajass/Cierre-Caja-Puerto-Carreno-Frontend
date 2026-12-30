@@ -2,6 +2,12 @@
 
 ---
 
+## [2026-12-30] Aviso cuando una venta de Addi queda en otra cuenta en Alegra
+
+- Al confirmar el cierre se pregunta "¿Cuánto se vendió ese día según Addi?" (`common/AddiQuestion.jsx`, `utils/addiCheck.js`), solo en tiendas que usan Addi. Si no coincide con Alegra muestra la diferencia y la factura que da ese valor (ej. "KPC5766, quedó en QR"), y ofrece pasarla a Addi en el cierre. No impide hacer el cierre; "No puedo revisarlo ahora" lo deja pendiente.
+- Aviso fijo arriba (`MainLayout`, `layout/AddiChecksDialog.jsx`) hasta que se corrija en Alegra o en Cuentas → Mes. Necesita el backend del mismo día; con el anterior no pregunta nada.
+- Si la venta ya quedó en Addi en el cierre, el aviso de cuentas distintas dice que falta corregir Alegra y no sugiere cambiar el cierre.
+
 ## [2026-12-30] Corrección de cierres: sin "El total cuadra" cuando faltan las ventas de Alegra
 
 - Si las ventas de Alegra de ese día no están cargadas, ya no sale "✓ El total cuadra con Alegra" ($0 contra $0): queda solo el aviso amarillo (`CuentasCorrecciones.jsx`). El botón de guardar ya estaba bloqueado en ese caso.

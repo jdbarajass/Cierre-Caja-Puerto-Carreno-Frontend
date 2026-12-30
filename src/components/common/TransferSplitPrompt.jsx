@@ -8,11 +8,15 @@ import React from 'react';
  * @param {(n: number) => string} formatCurrency
  * @param {() => void} onApply - separar como dice Alegra
  * @param {() => void} onKeep - dejar los valores como están
+ * @param {string} [addiFrom] - la venta de Addi está en esta cuenta en Alegra
+ *   (utils/addiCheck.js): `comparison` ya la trae en Addi y no se dice "Alegra"
  */
-const TransferSplitPrompt = ({ comparison, formatCurrency, onApply, onKeep }) => (
+const TransferSplitPrompt = ({ comparison, formatCurrency, onApply, onKeep, addiFrom }) => (
   <div role="alert" className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-left">
     <h4 className="text-sm font-semibold text-yellow-900">
-      {comparison.canApply ? '¿Separamos las transferencias como dice Alegra?' : 'Revisa a qué cuenta entró cada transferencia'}
+      {!comparison.canApply ? 'Revisa a qué cuenta entró cada transferencia'
+        : addiFrom ? `¿Pasamos esa venta de ${addiFrom} a Addi en el cierre?`
+          : '¿Separamos las transferencias como dice Alegra?'}
     </h4>
     <p className="mt-1 text-xs text-gray-700">
       El total coincide ({formatCurrency(comparison.alegraTotal)}), pero no la cuenta.
@@ -22,7 +26,7 @@ const TransferSplitPrompt = ({ comparison, formatCurrency, onApply, onKeep }) =>
         <tr className="text-gray-600">
           <th scope="col" className="py-1 text-left font-medium">Cuenta</th>
           <th scope="col" className="py-1 text-right font-medium">En el cierre</th>
-          <th scope="col" className="py-1 text-right font-medium">Alegra</th>
+          <th scope="col" className="py-1 text-right font-medium">{addiFrom ? 'Quedaría' : 'Alegra'}</th>
         </tr>
       </thead>
       <tbody>
@@ -43,7 +47,7 @@ const TransferSplitPrompt = ({ comparison, formatCurrency, onApply, onKeep }) =>
     <div className="mt-3 flex flex-col sm:flex-row gap-2">
       {comparison.canApply && (
         <button type="button" onClick={onApply} className="flex-1 min-h-[44px] px-3 rounded-lg bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 transition-colors">
-          Separar como dice Alegra
+          {addiFrom ? 'Pasar a Addi' : 'Separar como dice Alegra'}
         </button>
       )}
       <button type="button" onClick={onKeep} className="flex-1 min-h-[44px] px-3 rounded-lg border border-gray-300 bg-white text-gray-800 text-sm font-semibold hover:bg-gray-50 transition-colors">
